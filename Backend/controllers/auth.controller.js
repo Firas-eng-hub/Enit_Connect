@@ -1,14 +1,25 @@
 const { serverError } = require("../utils/http");
 const jwt = require("jsonwebtoken");
+const bcrypt = require("bcrypt");
 const config = require("../config/auth.config");
 const authJwt = require("../middlewares/authJwt");
+const nodemailer = require("../config/nodemailer.config");
 const {
   refreshTokenRepository,
   studentRepository,
   companyRepository,
   adminRepository,
+  passwordResetRepository,
 } = require("../repositories");
 const { isUuid } = require("../utils/validation");
+const {
+  generateResetToken,
+  hashResetToken,
+  getResetExpiry,
+  getResetTtlMinutes,
+  getResetLinkOrigin,
+  buildResetUrl,
+} = require("../utils/passwordReset");
 
 const DEFAULT_NOTIFICATION_PREFERENCES = {
   emailNotifications: true,
@@ -103,6 +114,10 @@ exports.checkAuth = async (req, res) => {
       try {
         if (!decoded?.id || !isUuid(decoded.id)) {
           return res.status(200).json({ authenticated: false, message: "Invalid user id." });
+        }
+
+        if (await authJwt.isTokenRevoked(decoded)) {
+          return res.status(200).json({ authenticated: false, message: "Token invalid or expired" });
         }
 
         if (userType === 'student') {
@@ -301,5 +316,191 @@ exports.logout = async (req, res) => {
   } catch (err) {
     console.error("Logout failed:", err);
     return res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+// ============================================
+// Password reset
+// ============================================
+
+const FORGOT_PASSWORD_RESPONSE = {
+  message: "If an account exists for this email, we've sent a link to reset its password.",
+};
+
+const RESET_ACCOUNTS = {
+  student: {
+    repository: () => studentRepository,
+    userType: "Student",
+    displayName: (user) => `${user.firstname} ${user.lastname}`.trim(),
+  },
+  company: {
+    repository: () => companyRepository,
+    userType: "Company",
+    displayName: (user) => user.name,
+  },
+  admin: {
+    repository: () => adminRepository,
+    userType: "Admin",
+    displayName: () => "Administrator",
+  },
+};
+
+// Look up the account and, if it exists, issue a token and email the link.
+const issuePasswordReset = async ({ email, type }) => {
+  const account = RESET_ACCOUNTS[type];
+  if (!account) return;
+
+  const user = await account.repository().findByEmail(email);
+  if (!user) return;
+
+  const origin = getResetLinkOrigin();
+  if (!origin) {
+    console.error("Password reset: FRONTEND_URL/APP_URL is not configured; no link can be sent.");
+    return;
+  }
+
+  const token = generateResetToken();
+  await passwordResetRepository.createToken({
+    userId: user.id,
+    userType: account.userType,
+    tokenHash: hashResetToken(token),
+    expiresAt: getResetExpiry(),
+  });
+
+  await nodemailer.sendPasswordResetEmail({
+    name: account.displayName(user) || "there",
+    email: user.email,
+    resetUrl: buildResetUrl(origin, token),
+    ttlMinutes: getResetTtlMinutes(),
+  });
+};
+
+// POST /api/auth/forgot-password
+// Always answers 200 with the same body, and answers BEFORE looking anything
+// up, so neither the response nor its timing reveals whether an account exists.
+exports.forgotPassword = async (req, res) => {
+  const { email, type } = req.body;
+  res.status(200).send(FORGOT_PASSWORD_RESPONSE);
+
+  try {
+    await issuePasswordReset({ email, type });
+  } catch (err) {
+    console.error("Password reset request failed:", err.message || err);
+  }
+};
+
+// POST /api/auth/reset-password
+const INVALID_RESET_TOKEN = {
+  code: "INVALID_RESET_TOKEN",
+  message: "This password reset link is invalid or has expired.",
+};
+
+// A reset or change may not set the password the account already has.
+// Signed in (change-password), the user has proven the current password, so
+// saying why is safe.
+const PASSWORD_REUSED = {
+  code: "PASSWORD_REUSED",
+  message: "Your new password must be different from your current password.",
+};
+
+// Reset flow: whoever holds the link has NOT proven the current password.
+// Saying "that's your current password" would confirm a guess (and the link
+// stays valid), so the rejection deliberately does not give the reason.
+const RESET_PASSWORD_REJECTED = {
+  code: "PASSWORD_REJECTED",
+  message: "This password can't be used. Choose a different one.",
+};
+
+exports.resetPassword = async (req, res) => {
+  try {
+    const tokenHash = hashResetToken(req.body.token);
+
+    // Check the link and the reuse rule BEFORE claiming the token, so a
+    // rejected attempt leaves the link usable for another try.
+    const pending = await passwordResetRepository.findValidToken(tokenHash);
+    if (!pending) {
+      return res.status(400).send(INVALID_RESET_TOKEN);
+    }
+    const currentHash = await passwordResetRepository.getPasswordHash(pending.user_id, pending.user_type);
+    if (currentHash && (await bcrypt.compare(req.body.password, currentHash))) {
+      return res.status(400).send(RESET_PASSWORD_REJECTED);
+    }
+
+    const passwordHash = await bcrypt.hash(req.body.password, 10);
+    const redeemed = await passwordResetRepository.redeemToken({ tokenHash, passwordHash });
+    if (!redeemed) {
+      return res.status(400).send(INVALID_RESET_TOKEN);
+    }
+
+    // The caller's own cookies (if any) belong to a session that was just revoked.
+    authJwt.clearAuthCookies(res);
+    return res.status(200).send({ message: "Your password has been reset. You can now sign in." });
+  } catch (err) {
+    return serverError(res, err);
+  }
+};
+
+// The refresh_tokens / password_reset_tokens spelling of each account type.
+const STORED_USER_TYPES = { student: "Student", company: "Company", admin: "Admin" };
+
+// POST /api/auth/change-password (signed in)
+// Verifies the current password, sets the new one and ends every OTHER
+// session. This browser gets a fresh session so the user stays signed in.
+exports.changePassword = async (req, res) => {
+  try {
+    const current = await getCurrentUser({ id: req.id, preferredType: req.cookies?.userType });
+    if (!current) {
+      return res.status(401).send({ message: "Unauthorized!" });
+    }
+    const { type, user } = current;
+
+    let matches = false;
+    try {
+      matches = await bcrypt.compare(req.body.currentPassword, user.password);
+    } catch (compareError) {
+      matches = false;
+    }
+    // 400, not 401: the session is fine, and a 401 would make the client
+    // try a token refresh and sign the user out.
+    if (!matches) {
+      return res.status(400).send({
+        code: "INVALID_CURRENT_PASSWORD",
+        message: "Your current password is incorrect.",
+      });
+    }
+    // The current password was just proven to be the stored one, so an equal
+    // new password would leave the stored password unchanged.
+    if (req.body.newPassword === req.body.currentPassword) {
+      return res.status(400).send(PASSWORD_REUSED);
+    }
+
+    const storedType = STORED_USER_TYPES[type];
+    const changedAt = await passwordResetRepository.changePassword({
+      userId: user.id,
+      userType: storedType,
+      passwordHash: await bcrypt.hash(req.body.newPassword, 10),
+    });
+    if (!changedAt) {
+      return res.status(404).send({ message: "User not found." });
+    }
+
+    // iat must not predate password_changed_at, or the new token would be
+    // revoked on arrival. Pin it to at least that second (guards clock skew
+    // between the app and the database).
+    const iat = Math.max(
+      Math.floor(Date.now() / 1000),
+      Math.floor(new Date(changedAt).getTime() / 1000)
+    );
+    const accessToken = jwt.sign({ email: user.email, id: user.id, iat }, config.secret, {
+      expiresIn: "24h",
+    });
+    const refreshToken = await refreshTokenRepository.createToken(user.id, storedType);
+    authJwt.setAuthCookies(res, accessToken, refreshToken, type);
+
+    return res.status(200).send({
+      message: "Your password has been changed. You have been signed out on your other devices.",
+    });
+  } catch (err) {
+    return serverError(res, err);
   }
 };

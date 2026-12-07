@@ -15,6 +15,7 @@ import adminDashboard from './adminDashboard';
 import errors from './errors';
 import visitor from './visitor';
 import verifyPage from './verifyPage';
+import passwordReset from './passwordReset';
 import matching from './matching';
 import companyHome from './companyHome';
 import candidaciesList from './candidaciesList';
@@ -48,6 +49,7 @@ const en = {
     errors,
     visitor,
     verifyPage,
+    passwordReset,
     matching,
     companyHome,
     candidaciesList,

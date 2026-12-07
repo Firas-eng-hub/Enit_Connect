@@ -1,0 +1,27 @@
+# ============================================
+# Throwaway PostgreSQL for backend integration tests
+# ============================================
+# docker compose -f docker-compose.test.yml up -d --wait
+# cd Backend && TEST_DATABASE_URL=postgresql://enit_test:enit_test@127.0.0.1:5433/enit_connect_test npm run test:integration
+# docker compose -f docker-compose.test.yml down
+#
+# Data lives in tmpfs: nothing survives `down`, and the tests reset the schema
+# on every run anyway. Bound to localhost only.
+
+services:
+  test-db:
+    container_name: enit-test-db
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: enit_connect_test
+      POSTGRES_USER: enit_test
+      POSTGRES_PASSWORD: enit_test
+    ports:
+      - "127.0.0.1:5433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U enit_test -d enit_connect_test" ]
+      interval: 2s
+      timeout: 3s
+      retries: 15

@@ -2,8 +2,20 @@ const jwt = require("jsonwebtoken");
 const config = require("../config/auth.config.js");
 
 const VERIFY_OPTIONS = { algorithms: ["HS256"] };
-const { adminRepository, studentRepository, companyRepository } = require("../repositories");
+const repositories = require("../repositories");
+const { adminRepository, studentRepository, companyRepository } = repositories;
 const { isUuid } = require("../utils/validation");
+
+// A JWT is revoked if it was issued before the account's password last changed
+// (set by a password reset). `iat` has 1-second resolution, so compare in whole
+// seconds: a token issued later in the same second as the change stays valid.
+const isTokenRevoked = async (decoded) => {
+  const changedAt = await repositories.passwordResetRepository.getPasswordChangedAt(decoded.id);
+  if (!changedAt) return false;
+  if (typeof decoded.iat !== "number") return true;
+  return decoded.iat < Math.floor(new Date(changedAt).getTime() / 1000);
+};
+exports.isTokenRevoked = isTokenRevoked;
 
 // Cookie configuration for JWT tokens (env-driven for production)
 const cookieOptions = {
@@ -58,12 +70,21 @@ exports.verifyToken = (req, res, next) => {
     return res.status(403).send({ message: "No token provided!" });
   }
 
-  jwt.verify(token, config.secret, VERIFY_OPTIONS, (err, decoded) => {
+  jwt.verify(token, config.secret, VERIFY_OPTIONS, async (err, decoded) => {
     if (err) {
       // Token expired or invalid
       return res.status(401).send({ message: "Unauthorized! Token invalid or expired." });
     }
     if (!isUuid(decoded.id)) {
+      return res.status(401).send({ message: "Unauthorized! Token invalid or expired." });
+    }
+    let revoked;
+    try {
+      revoked = await isTokenRevoked(decoded);
+    } catch (lookupErr) {
+      return res.status(500).send({ message: "Internal server error." });
+    }
+    if (revoked) {
       return res.status(401).send({ message: "Unauthorized! Token invalid or expired." });
     }
     req.id = decoded.id;
@@ -146,7 +167,7 @@ exports.verifyTokenOptional = (req, res, next) => {
   }
 
   // If token exists, verify it
-  jwt.verify(token, config.secret, VERIFY_OPTIONS, (err, decoded) => {
+  jwt.verify(token, config.secret, VERIFY_OPTIONS, async (err, decoded) => {
     if (err) {
       // Invalid token - proceed without authentication
       req.id = null;
@@ -154,6 +175,18 @@ exports.verifyTokenOptional = (req, res, next) => {
       return next();
     }
     if (!isUuid(decoded.id)) {
+      req.id = null;
+      req.email = null;
+      return next();
+    }
+    // Revoked, or revocation could not be checked: fall back to anonymous.
+    let revoked;
+    try {
+      revoked = await isTokenRevoked(decoded);
+    } catch (lookupErr) {
+      revoked = true;
+    }
+    if (revoked) {
       req.id = null;
       req.email = null;
       return next();

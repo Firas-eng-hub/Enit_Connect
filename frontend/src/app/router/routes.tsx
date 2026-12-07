@@ -51,6 +51,8 @@ const AboutPage = lazy(() => import('@/pages/visitor/AboutPage').then(m => ({ de
 const LoginPage = lazy(() => import('@/pages/visitor/LoginPage').then(m => ({ default: m.LoginPage })));
 const RegisterPage = lazy(() => import('@/pages/visitor/RegisterPage').then(m => ({ default: m.RegisterPage })));
 const VerifyPage = lazy(() => import('@/pages/visitor/VerifyPage').then(m => ({ default: m.VerifyPage })));
+const ForgotPasswordPage = lazy(() => import('@/pages/visitor/ForgotPasswordPage').then(m => ({ default: m.ForgotPasswordPage })));
+const ResetPasswordPage = lazy(() => import('@/pages/visitor/ResetPasswordPage').then(m => ({ default: m.ResetPasswordPage })));
 
 const StudentHomePage = lazy(() => import('@/pages/student/HomePage').then(m => ({ default: m.HomePage })));
 const StudentProfilePage = lazy(() => import('@/pages/student/ProfilePage').then(m => ({ default: m.ProfilePage })));
@@ -171,6 +173,17 @@ export const router = createBrowserRouter([
       </RequireVisitor>
     ),
   },
+  {
+    path: '/forgot-password',
+    element: (
+      <RequireVisitor>
+        {withSuspense(ForgotPasswordPage)}
+      </RequireVisitor>
+    ),
+  },
+  // No visitor guard: a reset link must work even in a browser that is still
+  // signed in (the reset itself ends that session).
+  { path: '/reset-password', element: withSuspense(ResetPasswordPage) },
 
   // Student routes (protected)
   {

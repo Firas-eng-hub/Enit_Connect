@@ -1,5 +1,5 @@
 import { Building2, Bell, Lock, Globe } from 'lucide-react';
-import { PasswordInput } from '@/shared/ui/PasswordInput';
+import { AccountSettings } from '@/features/auth/ui/AccountSettings';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import httpClient from '@/shared/api/httpClient';
@@ -73,15 +73,8 @@ export function SettingsPage() {
               <h2 className="text-xl font-semibold text-gray-900">{t('settings.account.title')}</h2>
             </div>
           </div>
-          <div className="p-6 space-y-4">
-            <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">{t('settings.account.email')}</label>
-              <input type="email" defaultValue="contact@company.com" className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors" />
-            </div>
-            <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">{t('settings.account.changePassword')}</label>
-              <PasswordInput autoComplete="new-password" placeholder={t('settings.account.passwordPlaceholder')} className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors" />
-            </div>
+          <div className="p-6">
+            <AccountSettings />
           </div>
         </div>
 

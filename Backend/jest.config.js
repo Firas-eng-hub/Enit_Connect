@@ -19,6 +19,8 @@ module.exports = {
     '<rootDir>/tests/unit/**/*.test.js',
     '<rootDir>/tests/data/**/*.test.js',
     '<rootDir>/tests/security/**/*.test.js',
+    // Need a real Postgres (TEST_DATABASE_URL); skipped when it is not set.
+    '<rootDir>/tests/integration/**/*.test.js',
   ],
   testTimeout: 10000,
   verbose: true,

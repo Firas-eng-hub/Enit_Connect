@@ -1,0 +1,46 @@
+const passwordReset = {
+    forgot: {
+        title: 'Reset your password',
+        subtitle: "Enter the email address you registered with. We'll send you a link to choose a new password.",
+        submit: 'Send reset link',
+        sentTitle: 'Check your email',
+        sentBody: 'If an account of this type exists for {{email}}, we have sent it a reset link. The link expires in 30 minutes.',
+        sentHint: "Nothing after a few minutes? Check your spam folder, or make sure you picked the right account type.",
+        tryAgain: 'Use a different email',
+    },
+    reset: {
+        title: 'Choose a new password',
+        subtitle: 'Resetting your password signs you out on every device.',
+        newPassword: 'New password',
+        confirmPassword: 'Confirm new password',
+        passwordHint: 'At least 8 characters, with upper and lower case letters, a number and a symbol (@$!%*?&).',
+        submit: 'Reset password',
+        doneTitle: 'Password changed',
+        doneBody: 'Your password has been reset. Sign in with your new password.',
+        invalidTitle: 'This link is not valid',
+        invalidBody: 'Password reset links work once and expire after 30 minutes. Request a new one to continue.',
+        requestNew: 'Request a new link',
+        rejected: "This password can't be used. Choose a different one and try again.",
+    },
+    change: {
+        subtitle: "Changing your password signs you out on your other devices. You'll stay signed in here.",
+        currentPassword: 'Current password',
+        wrongCurrent: 'Your current password is incorrect.',
+        success: "Password changed. You've been signed out on your other devices.",
+        forgotPrompt: 'Forgot your current password?',
+        sendLink: 'Email me a reset link',
+        linkSent: 'We sent a reset link to {{email}}. It expires in 30 minutes.',
+    },
+    v: {
+        passwordLength: 'Use at least 8 characters.',
+        passwordMax: 'Use at most 128 characters.',
+        passwordRules: 'Add an uppercase letter, a lowercase letter, a number and a symbol (@$!%*?&).',
+        passwordMismatch: 'The passwords do not match.',
+        passwordReused: "Choose a password that's different from your current one.",
+    },
+    backToSignIn: 'Back to sign in',
+    tooManyRequests: 'Too many attempts. Wait a few minutes, then try again.',
+    failed: "Something went wrong and we couldn't complete your request. Try again in a moment.",
+};
+
+export default passwordReset;

@@ -3,6 +3,7 @@
 // ============================================
 
 const Joi = require('joi');
+const { TOKEN_PATTERN: RESET_TOKEN_PATTERN } = require('../utils/passwordReset');
 
 // Custom error messages
 const customMessages = {
@@ -109,6 +110,25 @@ const emailVerificationSchema = Joi.object({
     ...customMessages,
     'string.pattern.base': 'Verification code must be 6 digits',
   }),
+}).messages(customMessages);
+
+const forgotPasswordSchema = Joi.object({
+  email: emailSchema.required(),
+  type: Joi.string().valid('student', 'company', 'admin').required(),
+}).messages(customMessages);
+
+const resetPasswordSchema = Joi.object({
+  token: Joi.string().max(128).pattern(RESET_TOKEN_PATTERN).required().messages({
+    ...customMessages,
+    'string.pattern.base': 'Reset token is invalid',
+  }),
+  password: passwordSchema.required(),
+}).messages(customMessages);
+
+const changePasswordSchema = Joi.object({
+  currentPassword: Joi.string().max(128).required(),
+  // Reuse of the current password is rejected in the controller (PASSWORD_REUSED).
+  newPassword: passwordSchema.required(),
 }).messages(customMessages);
 
 const mailDirectRecipientSchema = Joi.object({
@@ -551,6 +571,9 @@ module.exports = {
     login: loginSchema,
     authPreferences: authPreferencesSchema,
     emailVerification: emailVerificationSchema,
+    forgotPassword: forgotPasswordSchema,
+    resetPassword: resetPasswordSchema,
+    changePassword: changePasswordSchema,
 
     // User management
     updateStudent: updateStudentSchema,

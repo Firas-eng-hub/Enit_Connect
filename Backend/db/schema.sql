@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS admins (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   email TEXT NOT NULL,
   password TEXT NOT NULL,
+  password_changed_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ,
   updated_at TIMESTAMPTZ,
   extra JSONB NOT NULL DEFAULT '{}'::jsonb
@@ -33,6 +34,7 @@ CREATE TABLE IF NOT EXISTS students (
   aboutme TEXT,
   latitude TEXT,
   longitude TEXT,
+  password_changed_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ,
   updated_at TIMESTAMPTZ,
   extra JSONB NOT NULL DEFAULT '{}'::jsonb
@@ -115,6 +117,7 @@ CREATE TABLE IF NOT EXISTS companies (
   logo TEXT,
   latitude TEXT,
   longitude TEXT,
+  password_changed_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ,
   updated_at TIMESTAMPTZ,
   extra JSONB NOT NULL DEFAULT '{}'::jsonb
@@ -569,6 +572,18 @@ CREATE TABLE IF NOT EXISTS refresh_tokens (
 );
 CREATE INDEX IF NOT EXISTS refresh_tokens_user_id_idx ON refresh_tokens (user_id);
 CREATE INDEX IF NOT EXISTS refresh_tokens_expires_at_idx ON refresh_tokens (expires_at);
+
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL,
+  user_type TEXT NOT NULL CHECK (user_type IN ('Student', 'Company', 'Admin')),
+  token_hash TEXT NOT NULL UNIQUE,
+  expires_at TIMESTAMPTZ NOT NULL,
+  used_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS password_reset_tokens_user_idx ON password_reset_tokens (user_id, user_type);
+CREATE INDEX IF NOT EXISTS password_reset_tokens_expires_at_idx ON password_reset_tokens (expires_at);
 
 ALTER TABLE offer_candidacies
   ADD CONSTRAINT offer_candidacies_offer_id_fk

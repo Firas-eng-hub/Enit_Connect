@@ -114,6 +114,12 @@ const buildRepositories = () => ({
     findById: jest.fn(async (id) => (id === IDS.ADMIN_ID ? { id: IDS.ADMIN_ID } : null)),
     listIds: jest.fn(async () => [IDS.ADMIN_ID]),
   },
+  // No account has reset its password, so no access token is revoked.
+  passwordResetRepository: {
+    getPasswordChangedAt: jest.fn(async () => null),
+    createToken: jest.fn(),
+    redeemToken: jest.fn(async () => null),
+  },
   offerRepository: {
     findById: jest.fn(async (id) => {
       if (id === IDS.OFFER_ID) return ownOffer;

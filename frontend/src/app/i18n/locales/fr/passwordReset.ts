@@ -1,0 +1,46 @@
+const passwordReset = {
+    forgot: {
+        title: 'Réinitialiser votre mot de passe',
+        subtitle: "Saisissez l'adresse e-mail utilisée lors de votre inscription. Nous vous enverrons un lien pour choisir un nouveau mot de passe.",
+        submit: 'Envoyer le lien',
+        sentTitle: 'Consultez votre messagerie',
+        sentBody: "Si un compte de ce type existe pour {{email}}, un lien de réinitialisation lui a été envoyé. Le lien expire au bout de 30 minutes.",
+        sentHint: "Rien reçu après quelques minutes ? Vérifiez vos courriers indésirables, ou assurez-vous d'avoir choisi le bon type de compte.",
+        tryAgain: 'Utiliser une autre adresse',
+    },
+    reset: {
+        title: 'Choisir un nouveau mot de passe',
+        subtitle: 'La réinitialisation de votre mot de passe vous déconnecte sur tous vos appareils.',
+        newPassword: 'Nouveau mot de passe',
+        confirmPassword: 'Confirmer le nouveau mot de passe',
+        passwordHint: 'Au moins 8 caractères, avec majuscules, minuscules, un chiffre et un symbole (@$!%*?&).',
+        submit: 'Réinitialiser le mot de passe',
+        doneTitle: 'Mot de passe modifié',
+        doneBody: 'Votre mot de passe a été réinitialisé. Connectez-vous avec votre nouveau mot de passe.',
+        invalidTitle: "Ce lien n'est pas valide",
+        invalidBody: "Les liens de réinitialisation ne fonctionnent qu'une fois et expirent au bout de 30 minutes. Demandez-en un nouveau pour continuer.",
+        requestNew: 'Demander un nouveau lien',
+        rejected: "Ce mot de passe ne peut pas être utilisé. Choisissez-en un autre et réessayez.",
+    },
+    change: {
+        subtitle: 'Changer votre mot de passe vous déconnecte de vos autres appareils. Vous restez connecté ici.',
+        currentPassword: 'Mot de passe actuel',
+        wrongCurrent: 'Votre mot de passe actuel est incorrect.',
+        success: 'Mot de passe modifié. Vous avez été déconnecté de vos autres appareils.',
+        forgotPrompt: 'Mot de passe actuel oublié ?',
+        sendLink: "M'envoyer un lien de réinitialisation",
+        linkSent: 'Un lien de réinitialisation a été envoyé à {{email}}. Il expire au bout de 30 minutes.',
+    },
+    v: {
+        passwordLength: 'Utilisez au moins 8 caractères.',
+        passwordMax: 'Utilisez au plus 128 caractères.',
+        passwordRules: 'Ajoutez une majuscule, une minuscule, un chiffre et un symbole (@$!%*?&).',
+        passwordMismatch: 'Les mots de passe ne correspondent pas.',
+        passwordReused: 'Choisissez un mot de passe différent de votre mot de passe actuel.',
+    },
+    backToSignIn: 'Retour à la connexion',
+    tooManyRequests: 'Trop de tentatives. Patientez quelques minutes, puis réessayez.',
+    failed: "Un problème est survenu et votre demande n'a pas pu aboutir. Réessayez dans un instant.",
+};
+
+export default passwordReset;

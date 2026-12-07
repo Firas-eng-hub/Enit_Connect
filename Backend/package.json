@@ -13,7 +13,8 @@
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
     "test:unit": "jest tests/unit --coverage",
-    "test:data": "jest tests/data --coverage"
+    "test:data": "jest tests/data --coverage",
+    "test:integration": "jest tests/integration --runInBand"
   },
   "keywords": [
     "NodeJs",
