@@ -20,6 +20,7 @@ const stats_routes = require("./routes/stats.routes");
 const matching_routes = require("./routes/matching.routes");
 const search_routes = require("./routes/search.routes");
 const companyStats_routes = require("./routes/companyStats.routes");
+const db = require("./db");
 const app = express();
 const path = require('path');
 
@@ -119,9 +120,25 @@ app.get("/", (req, res) => {
   res.json({ message: "Welcome to TIC-ENIT API." });
 });
 
-// Health check endpoint for Docker
+// Liveness: the process is up and serving HTTP. Used by the Docker healthcheck.
 app.get("/health", (req, res) => {
   res.status(200).json({ status: "healthy", timestamp: new Date().toISOString() });
+});
+
+// Readiness: the app can serve real traffic (database reachable, not shutting down).
+// Used by scripts/deploy.sh to decide whether a deploy succeeded. Not proxied by nginx.
+// server.js sets app.locals.shuttingDown on SIGTERM so this turns 503 while draining.
+app.get("/ready", async (req, res) => {
+  if (app.locals.shuttingDown) {
+    return res.status(503).json({ status: "shutting_down" });
+  }
+  try {
+    await db.checkConnection();
+    return res.status(200).json({ status: "ready", timestamp: new Date().toISOString() });
+  } catch (err) {
+    console.error("Readiness check failed:", err.message);
+    return res.status(503).json({ status: "unavailable" });
+  }
 });
 
 // Serve uploaded files statically

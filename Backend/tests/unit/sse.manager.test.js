@@ -87,4 +87,34 @@ describe("SSE Manager", () => {
             expect(sseManager.getClientCount()).toBe(2);
         });
     });
+
+    describe("closeAll", () => {
+        it("sends a shutdown event, ends every stream and forgets all clients", () => {
+            const a = { ...createMockResponse(), end: jest.fn() };
+            const b = { ...createMockResponse(), end: jest.fn() };
+            const c = { ...createMockResponse(), end: jest.fn() };
+            sseManager.addClient("user-1", "student", a);
+            sseManager.addClient("user-1", "student", b);
+            sseManager.addClient("user-2", "company", c);
+
+            expect(sseManager.closeAll()).toBe(3);
+            for (const res of [a, b, c]) {
+                expect(res.write).toHaveBeenLastCalledWith("event: shutdown\ndata: {}\n\n");
+                expect(res.end).toHaveBeenCalledTimes(1);
+            }
+            expect(sseManager.getClientCount()).toBe(0);
+        });
+
+        it("keeps going when a stream is already broken", () => {
+            const broken = { ...createMockResponse(), end: jest.fn() };
+            const ok = { ...createMockResponse(), end: jest.fn() };
+            sseManager.addClient("user-1", "student", broken);
+            sseManager.addClient("user-2", "student", ok);
+            broken.write.mockImplementation(() => { throw new Error("EPIPE"); });
+
+            expect(sseManager.closeAll()).toBe(2);
+            expect(ok.end).toHaveBeenCalled();
+            expect(sseManager.getClientCount()).toBe(0);
+        });
+    });
 });

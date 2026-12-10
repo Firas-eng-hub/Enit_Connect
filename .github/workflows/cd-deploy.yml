@@ -1,88 +1,99 @@
+# CD: deploys the exact image tag that CI built and scanned (sha-<7>) to the
+# LAN server through the self-hosted runner, with a pre-deploy backup and
+# automatic rollback (scripts/deploy.sh). Gated by the "production" environment
+# (required reviewer). Manual run = deploy or roll back to any tag. See docs/CI-CD.md.
 name: CD - Deploy to LAN Server
 
 on:
   workflow_run:
-    workflows: ["CI - Build and Push Docker Images"]
-    types:
-      - completed
-    branches:
-      - main
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Image tag to deploy (default: latest)'
-        required: false
-        default: 'latest'
+        description: "Image tag to deploy: sha-<7 hex>, previous (roll back) or latest"
+        required: true
+
+permissions:
+  contents: read
+
+# Never run two deploys at once, and never cancel one halfway.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
 
 env:
   DEPLOY_PATH: /opt/enit-connect
-  
+
 jobs:
   deploy:
+    # The self-hosted runner only ever runs this job, and only for:
+    #  - a manual dispatch (needs write access to the repo), or
+    #  - a successful CI run triggered by a push to main of THIS repository
+    #    (never a pull request, never a fork, even one with a branch called main).
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: self-hosted
-    if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
-    
+    environment:
+      name: production
     steps:
-      - name: Set image tag
+      - name: Resolve image tag
         id: tag
+        env:
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
-            echo "tag=${{ github.event.inputs.tag }}" >> $GITHUB_OUTPUT
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            TAG="$INPUT_TAG"
           else
-            echo "tag=latest" >> $GITHUB_OUTPUT
+            TAG="sha-${HEAD_SHA::7}"
           fi
+          if ! [[ "$TAG" =~ ^(sha-[0-9a-f]{7}|previous|latest)$ ]]; then
+            echo "Invalid tag '$TAG'"; exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      # Deploy files come from the same commit as the images (main for manual runs).
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          sparse-checkout: |
+            deploy
+            scripts
+
+      - name: Sync deploy files to the server
+        run: |
+          mkdir -p "$DEPLOY_PATH/scripts"
+          if [ -f "$DEPLOY_PATH/docker-compose.yml" ] && ! cmp -s deploy/docker-compose.yml "$DEPLOY_PATH/docker-compose.yml"; then
+            cp "$DEPLOY_PATH/docker-compose.yml" "$DEPLOY_PATH/docker-compose.yml.bak-$(date +%Y%m%d-%H%M%S)"
+          fi
+          install -m 0644 deploy/docker-compose.yml "$DEPLOY_PATH/docker-compose.yml"
+          install -m 0644 deploy/nginx.conf "$DEPLOY_PATH/nginx.conf"
+          install -m 0755 scripts/deploy.sh scripts/backup.sh scripts/restore.sh "$DEPLOY_PATH/scripts/"
 
       - name: Login to Docker Hub
         env:
           DOCKER_HUB_PAT: ${{ secrets.DOCKER_HUB_PAT }}
-        run: |
-          echo "$DOCKER_HUB_PAT" | docker login -u firaskali --password-stdin
+        run: echo "$DOCKER_HUB_PAT" | docker login -u firaskali --password-stdin
 
-      - name: Pull latest images
-        working-directory: ${{ env.DEPLOY_PATH }}
+      - name: Deploy (backup, pull, start, wait for /ready, roll back on failure)
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
         run: |
-          export TAG=${{ steps.tag.outputs.tag }}
-          docker compose pull
+          {
+            echo "### Deployment"
+            echo ""
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Requested | \`$TAG\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          "$DEPLOY_PATH/scripts/deploy.sh" "$TAG"
 
-      - name: Deploy with zero-downtime
-        working-directory: ${{ env.DEPLOY_PATH }}
-        run: |
-          export TAG=${{ steps.tag.outputs.tag }}
-          docker compose up -d --remove-orphans
-
-      - name: Health check
-        run: |
-          echo "Waiting for services to be healthy..."
-          sleep 10
-          
-          # Check frontend
-          FRONTEND_STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost/)
-          if [ "$FRONTEND_STATUS" != "200" ]; then
-            echo "❌ Frontend health check failed (HTTP $FRONTEND_STATUS)"
-            exit 1
-          fi
-          echo "✅ Frontend is healthy"
-          
-          # Check backend via nginx proxy
-          BACKEND_STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost/api/admin/news)
-          if [ "$BACKEND_STATUS" != "200" ]; then
-            echo "❌ Backend health check failed (HTTP $BACKEND_STATUS)"
-            exit 1
-          fi
-          echo "✅ Backend is healthy"
-
-      - name: Cleanup old images
-        run: |
-          docker image prune -f
-
-      - name: Deployment summary
-        run: |
-          echo "### 🚀 Deployment Complete" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "| Service | Status |" >> $GITHUB_STEP_SUMMARY
-          echo "|---------|--------|" >> $GITHUB_STEP_SUMMARY
-          echo "| Frontend | ✅ Running |" >> $GITHUB_STEP_SUMMARY
-          echo "| Backend | ✅ Running |" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Image Tag:** \`${{ steps.tag.outputs.tag }}\`" >> $GITHUB_STEP_SUMMARY
-          echo "**Server:** LAN (192.168.1.141)" >> $GITHUB_STEP_SUMMARY
+      - name: Logout from Docker Hub
+        if: always()
+        run: docker logout || true

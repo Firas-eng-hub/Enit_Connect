@@ -33,8 +33,9 @@ RUN npm run build
 # ============================================
 FROM nginx:alpine AS production
 
-# Install curl for healthcheck
-RUN apk add --no-cache curl
+# Pick up patched Alpine packages (Trivy gates on fixable HIGH/CRITICAL in CI),
+# then install curl for the healthcheck
+RUN apk upgrade --no-cache && apk add --no-cache curl
 
 # Remove default nginx config
 RUN rm /etc/nginx/conf.d/default.conf

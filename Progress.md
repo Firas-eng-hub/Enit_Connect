@@ -35,7 +35,7 @@ ENIT-CONNECT/
 ├── frontend/                # React + TypeScript + Vite
 ├── nginx/                   # Nginx reverse proxy config
 ├── docker-compose.yml       # Multi-container orchestration
-├── docker-compose.prod.yml  # Production configuration
+├── deploy/docker-compose.yml # Production configuration (see docs/CI-CD.md)
 ├── DEPLOYMENT.md           # Deployment guide
 ├── SECURITY.md             # Security guidelines
 └── Progress.md             # This document
@@ -538,7 +538,7 @@ frontend/src/
 | File | Purpose | Status |
 |------|---------|--------|
 | `docker-compose.yml` | Development | ✅ Complete |
-| `docker-compose.prod.yml` | Production | ✅ Complete |
+| `deploy/docker-compose.yml` | Production (CI/CD: `docs/CI-CD.md`) | ✅ Complete |
 | `DEPLOYMENT.md` | Deployment guide | ✅ Complete |
 | `SECURITY.md` | Security guidelines | ✅ Complete |
 

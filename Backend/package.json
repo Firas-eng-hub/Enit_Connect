@@ -51,5 +51,10 @@
     "nodemon": "^3.1.9",
     "pg-mem": "^3.0.5",
     "supertest": "^6.3.3"
+  },
+  "overrides": {
+    "email-templates": {
+      "nodemailer": "$nodemailer"
+    }
   }
 }

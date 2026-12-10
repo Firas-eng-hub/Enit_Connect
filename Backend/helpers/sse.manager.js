@@ -77,6 +77,28 @@ function getClientCount() {
     return count;
 }
 
+/**
+ * End every open stream (used on graceful shutdown). Clients get a final
+ * "shutdown" event; the browser's EventSource then reconnects on its own,
+ * which lands on the new container after a deploy.
+ */
+function closeAll() {
+    let closed = 0;
+    for (const [userId, set] of clients) {
+        for (const entry of set) {
+            try {
+                entry.res.write(`event: shutdown\ndata: {}\n\n`);
+                entry.res.end();
+            } catch {
+                // already gone
+            }
+            closed += 1;
+        }
+        clients.delete(userId);
+    }
+    return closed;
+}
+
 function isUserConnected(userId) {
     const set = clients.get(userId);
     return set ? set.size > 0 : false;
@@ -89,5 +111,6 @@ module.exports = {
     broadcastToType,
     getClientCount,
     isUserConnected,
+    closeAll,
     _clients: clients,
 };
