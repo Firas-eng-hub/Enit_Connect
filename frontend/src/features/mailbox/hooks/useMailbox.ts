@@ -4,12 +4,14 @@ import httpClient from '@/shared/api/httpClient';
 import { getApiErrorMessage } from '@/shared/lib/utils';
 import { matchesActiveFolder } from '../lib/mail';
 import type { MailFeedback, MailFolder, MailItem } from '../model/types';
+import { useConfirm } from '@/shared/ui/ConfirmProvider';
 
 type MailPatch = Partial<Pick<MailItem, 'read' | 'starred' | 'folder'>>;
 
 /** Folder listing, selection and per-message actions (including admin moderation). */
 export function useMailbox(feedback: MailFeedback) {
   const { t } = useTranslation();
+  const confirm = useConfirm();
   const { setError, setSuccess } = feedback;
   const [folder, setFolder] = useState<MailFolder>('inbox');
   const [items, setItems] = useState<MailItem[]>([]);
@@ -105,7 +107,7 @@ export function useMailbox(feedback: MailFeedback) {
   };
 
   const hardDeleteMessage = async () => {
-    if (!selectedItem || !window.confirm(t('mailbox.confirmHardDelete'))) return;
+    if (!selectedItem || !(await confirm({ title: t('mailbox.confirmHardDelete'), confirmLabel: t('common.delete') }))) return;
     const { messageId } = selectedItem;
     clearFeedback();
     try {

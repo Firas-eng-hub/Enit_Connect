@@ -5,6 +5,7 @@ import { RouterProvider } from 'react-router-dom';
 import { QueryProvider } from '@/app/providers';
 import { AuthProvider } from '@/features/auth/hooks/useAuth';
 import { ToastProvider } from '@/shared/ui/Toast';
+import { ConfirmProvider } from '@/shared/ui/ConfirmProvider';
 import { router } from '@/app/router';
 
 import '@fontsource/ibm-plex-sans/400.css';
@@ -24,7 +25,9 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     <QueryProvider>
       <AuthProvider>
         <ToastProvider>
-          <RouterProvider router={router} />
+          <ConfirmProvider>
+            <RouterProvider router={router} />
+          </ConfirmProvider>
         </ToastProvider>
       </AuthProvider>
     </QueryProvider>

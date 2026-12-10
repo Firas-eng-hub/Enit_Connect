@@ -28,6 +28,7 @@ export { PageState, ErrorState, type PageStateProps, type ErrorStateProps } from
 // Overlays
 export { Modal, type ModalProps } from './Modal';
 export { Dialog, DialogFooter, ConfirmDialog, type DialogProps, type ConfirmDialogProps } from './Dialog';
+export { ConfirmProvider, useConfirm, type ConfirmOptions } from './ConfirmProvider';
 export { Dropdown, DropdownItem, DropdownDivider, DropdownButton, type DropdownProps } from './Dropdown';
 
 // Navigation

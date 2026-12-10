@@ -10,6 +10,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { I18nextProvider } from 'react-i18next';
 import { vi } from 'vitest';
 import { ToastProvider } from '@/shared/ui/Toast';
+import { ConfirmProvider } from '@/shared/ui/ConfirmProvider';
 
 // The app's real i18n instance. Without it, useTranslation()'s t() returns the
 // raw key, so every assertion on visible text fails and page-level smoke tests
@@ -74,7 +75,9 @@ function renderWithProviders(
       <I18nextProvider i18n={i18n}>
         <QueryClientProvider client={queryClient}>
           <BrowserRouter>
-            <ToastProvider>{children}</ToastProvider>
+            <ToastProvider>
+              <ConfirmProvider>{children}</ConfirmProvider>
+            </ToastProvider>
           </BrowserRouter>
         </QueryClientProvider>
       </I18nextProvider>

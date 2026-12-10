@@ -35,6 +35,12 @@ const messagesAdmin = {
     selectDesc: "اختر رسالة لعرض تفاصيلها والرد عليها.",
     refreshInbox: "تحديث الصندوق",
     replySubject: "رد: رسالتك إلى ENIT Connect",
+    confirmDelete_zero: "حذف {{count}} رسالة؟",
+    confirmDelete_one: "حذف رسالة واحدة؟",
+    confirmDelete_two: "حذف رسالتين؟",
+    confirmDelete_few: "حذف {{count}} رسائل؟",
+    confirmDelete_many: "حذف {{count}} رسالة؟",
+    confirmDelete_other: "حذف {{count}} رسالة؟",
 };
 
 export default messagesAdmin;

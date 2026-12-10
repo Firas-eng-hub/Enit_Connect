@@ -30,6 +30,7 @@ import { BulkActionsBar } from '@/features/admin-documents/BulkActionsBar';
 import { DocumentSharePanel } from '@/features/admin-documents/DocumentSharePanel';
 import { DocumentPreviewDialog } from '@/features/admin-documents/DocumentPreviewDialog';
 import { DocumentVersionsDialog } from '@/features/admin-documents/DocumentVersionsDialog';
+import { useConfirm } from '@/shared/ui/ConfirmProvider';
 
 type Props = {
   documents: AdminDocument[];
@@ -47,6 +48,7 @@ const formatDate = (value?: string | null) => {
 
 export function DocumentList({ documents, isLoading, folderOptions, onOpenFolder }: Props) {
   const { t } = useTranslation();
+  const confirm = useConfirm();
   const update = useUpdateAdminDocument();
   const replaceFile = useReplaceAdminDocumentFile();
   const del = useDeleteAdminDocument();
@@ -186,7 +188,7 @@ export function DocumentList({ documents, isLoading, folderOptions, onOpenFolder
   const onBulkDelete = async () => {
     setActionError(null);
     if (!selectedIds.length) return;
-    if (!confirm(`Delete ${selectedIds.length} selected item(s)?`)) return;
+    if (!(await confirm({ title: t('adminDocs.confirmDeleteSelected', { count: selectedIds.length }), confirmLabel: t('common.delete') }))) return;
     try {
       await bulkDelete.mutateAsync({ ids: selectedIds });
       setSelectedIds([]);

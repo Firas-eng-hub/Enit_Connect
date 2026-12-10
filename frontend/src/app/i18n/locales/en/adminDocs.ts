@@ -142,6 +142,8 @@ const adminDocs = {
     descriptionLabel: "Description",
     tagsHint: "Comma separated",
     removeFile: "Remove file",
+    confirmDeleteSelected_one: "Delete {{count}} selected item?",
+    confirmDeleteSelected_other: "Delete {{count}} selected items?",
 };
 
 export default adminDocs;

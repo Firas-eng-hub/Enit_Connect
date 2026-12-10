@@ -35,6 +35,8 @@ const messagesAdmin = {
     selectDesc: "Choose a message to see details and reply.",
     refreshInbox: "Refresh inbox",
     replySubject: "Re: Your message to ENIT Connect",
+    confirmDelete_one: "Delete {{count}} message?",
+    confirmDelete_other: "Delete {{count}} messages?",
 };
 
 export default messagesAdmin;

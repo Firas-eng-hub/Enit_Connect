@@ -101,6 +101,9 @@ const documents = {
     noPreview: "Aperçu indisponible pour ce type de fichier",
     downloadToView: "Télécharger pour consulter",
     folderEmptyBody: "Aucun document dans « {{name}} ». Téléversez des fichiers ou créez des sous-dossiers.",
+    pauseUpload: "Mettre en pause l'envoi",
+    resumeUpload: "Reprendre l'envoi",
+    removeUpload: "Retirer de la file",
 };
 
 export default documents;

@@ -142,6 +142,12 @@ const adminDocs = {
     descriptionLabel: "الوصف",
     tagsHint: "مفصولة بفواصل",
     removeFile: "إزالة الملف",
+    confirmDeleteSelected_zero: "حذف {{count}} عنصر محدد؟",
+    confirmDeleteSelected_one: "حذف العنصر المحدد؟",
+    confirmDeleteSelected_two: "حذف العنصرين المحددين؟",
+    confirmDeleteSelected_few: "حذف {{count}} عناصر محددة؟",
+    confirmDeleteSelected_many: "حذف {{count}} عنصرًا محددًا؟",
+    confirmDeleteSelected_other: "حذف {{count}} عنصر محدد؟",
 };
 
 export default adminDocs;

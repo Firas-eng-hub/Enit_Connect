@@ -142,6 +142,8 @@ const adminDocs = {
     descriptionLabel: "Description",
     tagsHint: "Séparés par des virgules",
     removeFile: "Retirer le fichier",
+    confirmDeleteSelected_one: "Supprimer {{count}} élément sélectionné ?",
+    confirmDeleteSelected_other: "Supprimer {{count}} éléments sélectionnés ?",
 };
 
 export default adminDocs;

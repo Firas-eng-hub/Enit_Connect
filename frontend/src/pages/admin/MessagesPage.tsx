@@ -16,6 +16,7 @@ import httpClient from '@/shared/api/httpClient';
 import { formatDate, getApiErrorMessage } from '@/shared/lib/utils';
 import { Alert } from '@/shared/ui/Alert';
 import { Button } from '@/shared/ui/Button';
+import { useConfirm } from '@/shared/ui/ConfirmProvider';
 
 interface MessageItem {
   _id: string;
@@ -32,6 +33,7 @@ type StatusFilter = 'all' | 'unread' | 'read' | 'archived';
 
 export function MessagesPage() {
   const { t } = useTranslation();
+  const confirm = useConfirm();
   const [messages, setMessages] = useState<MessageItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -173,7 +175,7 @@ export function MessagesPage() {
   const handleDelete = async (ids?: string[]) => {
     const targetIds = ids || Array.from(selectedIds);
     if (!targetIds.length) return;
-    if (!confirm(`Delete ${targetIds.length} message${targetIds.length > 1 ? 's' : ''}?`)) return;
+    if (!(await confirm({ title: t('messagesAdmin.confirmDelete', { count: targetIds.length }), confirmLabel: t('common.delete') }))) return;
     setActionError(null);
 
     try {

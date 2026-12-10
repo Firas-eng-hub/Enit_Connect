@@ -101,6 +101,9 @@ const documents = {
     noPreview: "المعاينة غير متاحة لهذا النوع من الملفات",
     downloadToView: "نزّل للعرض",
     folderEmptyBody: "لا توجد وثائق في «{{name}}». ارفع ملفات أو أنشئ مجلدات فرعية.",
+    pauseUpload: "إيقاف الرفع مؤقتًا",
+    resumeUpload: "استئناف الرفع",
+    removeUpload: "إزالة من قائمة الانتظار",
 };
 
 export default documents;

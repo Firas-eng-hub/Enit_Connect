@@ -101,6 +101,9 @@ const documents = {
     noPreview: "Preview not available for this file type",
     downloadToView: "Download to view",
     folderEmptyBody: "No documents in \"{{name}}\". Upload files or create subfolders.",
+    pauseUpload: "Pause upload",
+    resumeUpload: "Resume upload",
+    removeUpload: "Remove from queue",
 };
 
 export default documents;
