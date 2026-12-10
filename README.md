@@ -7,7 +7,7 @@ Career platform for ENIT students, alumni, and partner companies. This repo cont
 - `frontend/` Vite + React + TypeScript app
 - `nginx/` Reverse proxy configuration
 - `docker-compose.yml` Dev stack
-- `docker-compose.prod.yml` Production stack
+- `deploy/docker-compose.yml` Production stack (deployed by CD, see `docs/CI-CD.md`)
 
 ## Requirements
 - Node.js >= 18

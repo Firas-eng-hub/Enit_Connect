@@ -1,6 +1,15 @@
 # ============================================
-# ENIT-Connect Production Docker Compose
-# Deploy on Azure VPS with pre-built images
+# ENIT-Connect production stack (the only production compose file)
+#
+# Runs pre-built images from Docker Hub. CD copies this file to
+# /opt/enit-connect/docker-compose.yml on the server and starts it through
+# scripts/deploy.sh, which sets the variables below. See docs/CI-CD.md.
+#
+#   TAG               image tag to run (sha-<7 chars> from CI, or "previous"/"latest")
+#   BACKEND_ENV_FILE  backend env file, relative to this file (default .env)
+#   UPLOADS_SOURCE    "uploads_data" (named volume tic-uploads, default) or a host
+#                     path such as ./uploads for a bind mount
+#   POSTGRES_PASSWORD required, read from .env next to this file
 # ============================================
 
 services:
@@ -31,12 +40,12 @@ services:
   # ==========================================
   backend:
     container_name: tic-backend
-    image: firaskali/enit-connect-backend:latest
+    image: firaskali/enit-connect-backend:${TAG:-latest}
     restart: unless-stopped
     env_file:
-      - .env
+      - ${BACKEND_ENV_FILE:-.env}
     volumes:
-      - ./uploads:/app/uploads
+      - ${UPLOADS_SOURCE:-uploads_data}:/app/uploads
     # Runtime hardening: code is immutable, only uploads (volume) and /tmp are writable
     read_only: true
     tmpfs:
@@ -45,12 +54,15 @@ services:
       - no-new-privileges:true
     cap_drop:
       - ALL
+    # server.js drains requests and SSE streams on SIGTERM (10s budget) before exiting.
+    stop_grace_period: 20s
     depends_on:
       db:
         condition: service_healthy
     networks:
       - tic-network
     healthcheck:
+      # Liveness only; deploy.sh checks /ready (database reachable) separately.
       test: [ "CMD", "curl", "-f", "http://localhost:3000/health" ]
       interval: 30s
       timeout: 10s
@@ -67,7 +79,7 @@ services:
   # ==========================================
   frontend:
     container_name: tic-frontend
-    image: firaskali/enit-connect-frontend:latest
+    image: firaskali/enit-connect-frontend:${TAG:-latest}
     restart: unless-stopped
     ports:
       - "80:80"
@@ -96,6 +108,9 @@ networks:
     name: tic-connect-network
 
 volumes:
+  uploads_data:
+    name: tic-uploads
+    driver: local
   postgres_data:
     name: tic-postgres
     driver: local

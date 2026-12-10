@@ -38,6 +38,13 @@
 - ✅ .env files excluded from git (.gitignore)
 - ✅ Passwords never stored in plain text
 
+### 6. CI/CD & Supply Chain
+- CI blocks images on `npm audit --audit-level=high` (production deps) and on Trivy HIGH/CRITICAL findings with a fix; accepted exceptions live in `.trivyignore`
+- The backend runtime image contains no package managers (npm/yarn/corepack removed)
+- Deploys run on a self-hosted runner only for CI-passed pushes to `main` of this repository (never PRs or forks), behind the `production` environment's required reviewer
+- Dependabot opens weekly dependency, base-image and Actions updates
+- Details: `docs/CI-CD.md`
+
 ## 🚨 Security Best Practices
 
 ### Environment Variables

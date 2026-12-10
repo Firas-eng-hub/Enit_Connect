@@ -6,6 +6,7 @@ node_modules/
 .env.*
 
 # Build output
+coverage/
 dist/
 tmp/
 out-tsc/
@@ -24,7 +25,6 @@ CLAUDE.md
 Doc.md
 AGENTS.md
 .codex
-.github/
 .specify
 
 # Claude Code

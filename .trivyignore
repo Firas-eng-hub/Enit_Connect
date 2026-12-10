@@ -1,0 +1,4 @@
+# Vulnerabilities accepted after review, one CVE id per line, with a reason and
+# a review date. CI (images job) fails on any other HIGH/CRITICAL that has a fix.
+# Example:
+# CVE-2099-12345  # not reachable: dev-only tool in the build stage; review 2027-03-01

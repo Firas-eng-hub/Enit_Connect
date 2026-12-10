@@ -12,12 +12,13 @@
 # Cron (daily at 03:00):
 #   0 3 * * * /opt/enit-connect/scripts/backup.sh >> /var/log/enit-backup.log 2>&1
 #
-# Environment (all optional; defaults match docker-compose.prod.yml):
+# Environment (all optional; defaults match deploy/docker-compose.yml):
 #   BACKUP_DIR        local destination          (/var/backups/enit-connect)
 #   RETENTION_DAYS    local days to keep         (14)
 #   DB_CONTAINER      postgres container name    (tic-db)
 #   DB_NAME / DB_USER database and role          (enit_connect / enit_user)
 #   UPLOADS_VOLUME    docker volume for uploads  (tic-uploads)
+#   UPLOADS_DIR       absolute host path of bind-mounted uploads; overrides UPLOADS_VOLUME
 #   RCLONE_REMOTE     e.g. "r2:enit-backups" — off-site copy is skipped if empty
 #   REMOTE_RETENTION  rclone age for remote pruning, e.g. "60d" (empty = keep all)
 #
@@ -31,6 +32,7 @@ DB_CONTAINER="${DB_CONTAINER:-tic-db}"
 DB_NAME="${DB_NAME:-enit_connect}"
 DB_USER="${DB_USER:-enit_user}"
 UPLOADS_VOLUME="${UPLOADS_VOLUME:-tic-uploads}"
+UPLOADS_DIR="${UPLOADS_DIR:-}"
 RCLONE_REMOTE="${RCLONE_REMOTE:-}"
 REMOTE_RETENTION="${REMOTE_RETENTION:-}"
 
@@ -46,7 +48,7 @@ exec 9>"/tmp/enit-backup.lock"
 flock -n 9 || fail "another backup is already running"
 
 command -v docker >/dev/null || fail "docker not found"
-docker inspect -f '{{.State.Running}}' "$DB_CONTAINER" 2>/dev/null | grep -q true \
+[[ "$(docker inspect -f '{{.State.Running}}' "$DB_CONTAINER" 2>/dev/null)" == "true" ]] \
   || fail "database container '$DB_CONTAINER' is not running"
 
 umask 077                      # dumps contain personal data — owner-only
@@ -62,7 +64,13 @@ docker exec -i "$DB_CONTAINER" pg_restore --list < "$DEST/db.dump" >/dev/null \
   || fail "database dump failed verification"
 
 # 2. Uploads — read-only mount of the named volume through a throwaway container.
-if docker volume inspect "$UPLOADS_VOLUME" >/dev/null 2>&1; then
+if [[ -n "$UPLOADS_DIR" ]]; then
+  [[ -d "$UPLOADS_DIR" ]] || fail "UPLOADS_DIR '$UPLOADS_DIR' is not a directory"
+  log "Archiving uploads directory $UPLOADS_DIR"
+  docker run --rm -v "$UPLOADS_DIR":/data:ro alpine:3 \
+    tar -czf - -C /data . > "$DEST/uploads.tar.gz"
+  gzip -t "$DEST/uploads.tar.gz" || fail "uploads archive is corrupt"
+elif docker volume inspect "$UPLOADS_VOLUME" >/dev/null 2>&1; then
   log "Archiving uploads volume $UPLOADS_VOLUME"
   docker run --rm -v "$UPLOADS_VOLUME":/data:ro alpine:3 \
     tar -czf - -C /data . > "$DEST/uploads.tar.gz"

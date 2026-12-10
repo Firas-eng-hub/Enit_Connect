@@ -7,7 +7,8 @@
 FROM node:22-alpine AS base
 
 # Install dumb-init for proper signal handling and curl for healthcheck
-RUN apk add --no-cache dumb-init curl
+# apk upgrade: pick up patched Alpine packages (Trivy gates on fixable HIGH/CRITICAL in CI)
+RUN apk upgrade --no-cache && apk add --no-cache dumb-init curl
 
 # Create app directory
 WORKDIR /app
@@ -35,6 +36,13 @@ FROM base AS production
 # Set environment variables
 ENV NODE_ENV=production
 ENV PORT=3000
+
+# The app runs with plain `node`: drop the package managers bundled in the base
+# image (npm, npx, yarn, corepack). They are never used at runtime and carry their
+# own vulnerable dependencies (Trivy gates on these in CI).
+RUN rm -rf /usr/local/lib/node_modules /opt/yarn* \
+    /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+    /usr/local/bin/yarn /usr/local/bin/yarnpkg
 
 # Copy node_modules from dependencies stage
 COPY --from=dependencies /app/node_modules ./node_modules

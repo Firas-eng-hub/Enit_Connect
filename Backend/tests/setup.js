@@ -11,6 +11,9 @@ process.env.DB_PORT = '5432';
 process.env.DB_NAME = 'test_db';
 process.env.DB_USER = 'test_user';
 process.env.DB_PASSWORD = 'test_password';
+// Never call the real Geoapify API from tests, even when Backend/.env has a key
+// (dotenv does not override variables that are already set, even to '').
+process.env.GEOAPIFY_API_KEY = '';
 
 // Suppress console logs during tests unless VERBOSE=true
 if (!process.env.VERBOSE) {
