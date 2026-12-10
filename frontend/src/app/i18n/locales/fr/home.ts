@@ -88,6 +88,9 @@ const home = {
     pageSizeLabel: 'Taille de page',
     audience: 'audience',
     confirmDeleteNews: 'Êtes-vous sûr de vouloir supprimer cette actualité ?',
+    removeImage: "Supprimer l'image",
+    titlePh: "Saisissez le titre de l'actualité",
+    contentPh: "Rédigez le contenu de l'actualité...",
 };
 
 export default home;

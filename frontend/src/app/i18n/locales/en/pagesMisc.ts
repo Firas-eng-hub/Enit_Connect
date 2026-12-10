@@ -94,6 +94,7 @@ const pagesMisc = {
     candidacyUpdateFailed: "Failed to update candidacy status.",
     searchSaveFailed: "Failed to save search.",
     searchDeleteFailed: "Failed to delete search.",
+    newsDeleteFailed: "Failed to delete news.",
 };
 
 export default pagesMisc;

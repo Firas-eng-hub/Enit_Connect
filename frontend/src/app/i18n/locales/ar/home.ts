@@ -88,6 +88,9 @@ const home = {
     pageSizeLabel: 'حجم الصفحة',
     audience: 'الجمهور',
     confirmDeleteNews: 'هل أنت متأكد من حذف هذا الخبر؟',
+    removeImage: "إزالة الصورة",
+    titlePh: "أدخل عنوان الخبر",
+    contentPh: "اكتب محتوى الخبر...",
 };
 
 export default home;

@@ -1,30 +1,16 @@
-import type { TFunction } from 'i18next';
-import { useCallback, useEffect, useState, useMemo } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import { Plus, Newspaper, Trash2, Calendar, Image, Filter, Search, Users, Pencil, MessageSquare } from 'lucide-react';
+import { Plus, Newspaper, Trash2, Calendar, Filter, Search, Users, Pencil, MessageSquare } from 'lucide-react';
 import httpClient from '@/shared/api/httpClient';
 import type { News } from '@/entities/news/types';
 import { formatDate, getApiErrorMessage } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/Button';
 import { ErrorState } from '@/shared/ui/PageState';
+import { ConfirmDialog } from '@/shared/ui/Dialog';
+import { useToastHelpers } from '@/shared/ui/Toast';
+import { NewsFormDialog } from '@/features/news/components/NewsFormDialog';
 import { Skeleton, SkeletonCard } from '@/shared/ui/Skeleton';
-
-const buildNewsSchema = (t: TFunction) =>
-  z.object({
-  title: z.string().min(1, t('pagesMisc.v.title')),
-  content: z.string().min(1, t('pagesMisc.v.content')),
-  date: z.string().min(1, t('pagesMisc.v.date')),
-  status: z.enum(['draft', 'published']),
-  audience: z.array(z.enum(['student', 'company', 'visitor'])).min(1, t('pagesMisc.v.audience')),
-  category: z.string().optional(),
-  tags: z.string().optional(),
-});
-
-type NewsFormData = z.infer<ReturnType<typeof buildNewsSchema>>;
 
 type MessagePreview = {
   id: string;
@@ -39,19 +25,17 @@ type MessagePreview = {
 
 export function HomePage() {
   const { t } = useTranslation();
-  const newsSchema = useMemo(() => buildNewsSchema(t), [t]);
   const [news, setNews] = useState<News[]>([]);
   const [loading, setLoading] = useState(true);
   const [messagesLoading, setMessagesLoading] = useState(true);
   const [messagesError, setMessagesError] = useState<string | null>(null);
   const [recentUnread, setRecentUnread] = useState<MessagePreview[]>([]);
   const [showForm, setShowForm] = useState(false);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [newsError, setNewsError] = useState<string | null>(null);
+  const toast = useToastHelpers();
   const [editingNews, setEditingNews] = useState<News | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [selectedImage, setSelectedImage] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [imageRemoved, setImageRemoved] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'draft' | 'published'>('all');
   const [dateFrom, setDateFrom] = useState('');
@@ -59,30 +43,18 @@ export function HomePage() {
   const [pageSize, setPageSize] = useState(6);
   const [currentPage, setCurrentPage] = useState(1);
 
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm<NewsFormData>({
-    resolver: zodResolver(newsSchema),
-    defaultValues: {
-      date: new Date().toISOString().slice(0, 10),
-      status: 'published',
-      audience: ['student', 'company', 'visitor'],
-    },
-  });
-
   const fetchNews = useCallback(async () => {
+    setNewsError(null);
     try {
       const response = await httpClient.get('/api/admin/news');
       setNews(response.data);
     } catch (err) {
       console.error('Failed to fetch news:', err);
+      setNewsError(getApiErrorMessage(err, t('common.loadFailed')));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   const fetchMessages = useCallback(async () => {
     setMessagesLoading(true);
@@ -109,117 +81,28 @@ export function HomePage() {
 
 
 
-  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setSelectedImage(file);
-      const reader = new FileReader();
-      reader.onload = () => setImagePreview(reader.result as string);
-      reader.readAsDataURL(file);
-      setImageRemoved(false);
-    }
-  };
-
-  const onSubmit = async (data: NewsFormData) => {
-    setSubmitting(true);
-    setFormError(null);
-    try {
-      // For simplicity, just sending JSON data
-      // In a full implementation, you'd use FormData for image upload
-      const tags = data.tags
-        ? data.tags
-            .split(',')
-            .map((tag) => tag.trim())
-            .filter(Boolean)
-        : [];
-      let pictureValue = editingNews?.picture || editingNews?.image || '';
-
-      if (selectedImage) {
-        const extension = selectedImage.name.split('.').pop() || 'png';
-        const formData = new FormData();
-        formData.append('file', selectedImage);
-        const uploadResponse = await httpClient.post(`/api/admin/newsdoc?type=${extension}`, formData, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        });
-        pictureValue = uploadResponse.data?.link || pictureValue;
-      } else if (imageRemoved) {
-        pictureValue = '';
-      }
-
-      const payload = {
-        title: data.title,
-        content: data.content,
-        date: new Date(data.date).toISOString(),
-        status: data.status,
-        audience: data.audience,
-        category: data.category,
-        tags,
-        picture: pictureValue || undefined,
-      };
-
-      if (editingNews) {
-        await httpClient.patch(`/api/admin/news/${editingNews._id}`, payload);
-      } else {
-        await httpClient.post('/api/admin/news', payload);
-      }
-      reset();
-      setShowForm(false);
-      setSelectedImage(null);
-      setImagePreview(null);
-      setImageRemoved(false);
-      setEditingNews(null);
-      fetchNews();
-    } catch (err) {
-      console.error('Failed to create news:', err);
-      setFormError(getApiErrorMessage(err, t('pagesMisc.newsFailed')));
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   const handleDelete = async (newsId: string) => {
-    if (!confirm(t('home.confirmDeleteNews'))) return;
-
+    setDeleting(true);
     try {
       await httpClient.delete(`/api/admin/news/${newsId}`);
-      setNews(news.filter((n) => n._id !== newsId));
+      setNews((prev) => prev.filter((n) => n._id !== newsId));
     } catch (err) {
       console.error('Failed to delete news:', err);
+      toast.error(getApiErrorMessage(err, t('pagesMisc.newsDeleteFailed')));
+    } finally {
+      setDeleting(false);
+      setPendingDeleteId(null);
     }
   };
 
-  const handleEdit = (item: News) => {
+  const openForm = (item: News | null) => {
     setEditingNews(item);
-    const imageSource = item.picture || item.image || '';
-    
-    // Build image URL - same logic as NewsCard
-    let imageUrl: string | null = null;
-    if (imageSource) {
-      if (imageSource.startsWith('http')) {
-        try {
-          const url = new URL(imageSource);
-          imageUrl = url.pathname;
-        } catch {
-          imageUrl = imageSource;
-        }
-      } else {
-        imageUrl = imageSource.startsWith('/') ? imageSource : `/${imageSource}`;
-      }
-    }
-    
-    setImagePreview(imageUrl);
-    setSelectedImage(null);
-    setImageRemoved(false);
-    reset({
-      title: item.title,
-      content: item.content,
-      date: (item.date || item.createdAt || new Date().toISOString()).slice(0, 10),
-      status: (item.status || 'published') as 'draft' | 'published',
-      audience: (item.audience || ['student', 'company', 'visitor']) as ('student' | 'company' | 'visitor')[],
-      category: item.category || '',
-      tags: (item.tags || []).join(', '),
-    });
     setShowForm(true);
+  };
+
+  const closeForm = () => {
+    setShowForm(false);
+    setEditingNews(null);
   };
 
   if (loading) {
@@ -274,22 +157,7 @@ export function HomePage() {
           <p className="text-muted-foreground mt-1">{t('home.createAndManageNews')}</p>
         </div>
         <button
-          onClick={() => {
-            setEditingNews(null);
-            reset({
-              title: '',
-              content: '',
-              date: new Date().toISOString().slice(0, 10),
-              status: 'published',
-              audience: ['student', 'company', 'visitor'],
-              category: '',
-              tags: '',
-            });
-            setSelectedImage(null);
-            setImagePreview(null);
-            setImageRemoved(false);
-            setShowForm(true);
-          }}
+          onClick={() => openForm(null)}
           className="bg-ink px-4 py-2 text-white rounded-md transition-colors font-medium flex items-center gap-2 shrink-0 hover:bg-primary-800 text-sm"
         >
           <Plus className="w-4 h-4" />
@@ -297,162 +165,29 @@ export function HomePage() {
         </button>
       </div>
 
-      {/* Create News Form Modal */}
-      {showForm && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50 overflow-y-auto" onClick={() => setShowForm(false)}>
-          <div className="bg-white rounded-2xl max-w-2xl w-full my-8" onClick={(e) => e.stopPropagation()}>
-            <div className="bg-ink px-4 py-6 rounded-t-2xl text-sm">
-              <h2 className="text-2xl font-semibold text-white">{editingNews ? t('home.editNews') : t('home.createNews')}</h2>
-              <p className="text-primary-100 mt-1">{t('home.shareUpdates')}</p>
-            </div>
+      <NewsFormDialog
+        open={showForm}
+        news={editingNews}
+        onClose={closeForm}
+        onSaved={() => {
+          closeForm();
+          fetchNews();
+        }}
+      />
 
-            <div className="max-h-[calc(100vh-12rem)] overflow-y-auto">
-              <form onSubmit={handleSubmit(onSubmit)} className="p-8 space-y-6">
-                {formError && (
-                  <div className="bg-danger-50 border border-red-200 text-red-700 rounded-xl p-4">
-                    {formError}
-                  </div>
-                )}
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">{t('home.titleField')} *</label>
-                  <input {...register('title')} className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors" placeholder="Enter news title" />
-                  {errors.title && <p className="mt-2 text-sm text-red-600 flex items-center gap-1">⚠️ {errors.title.message}</p>}
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">{t('home.contentField')} *</label>
-                  <textarea {...register('content')} className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors resize-none" rows={6} placeholder="Write the news content..." />
-                  {errors.content && <p className="mt-2 text-sm text-red-600 flex items-center gap-1">⚠️ {errors.content.message}</p>}
-                </div>
-
-                <div className="grid gap-4 md:grid-cols-2">
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">{t('home.dateField')} *</label>
-                    <input
-                      type="date"
-                      {...register('date')}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
-                    />
-                    {errors.date && <p className="mt-2 text-sm text-red-600 flex items-center gap-1">⚠️ {errors.date.message}</p>}
-                  </div>
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">{t('home.statusField')} *</label>
-                  <select
-                    {...register('status')}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors bg-white"
-                  >
-                    <option value="published">{t('common.published')}</option>
-                    <option value="draft">{t('common.draft')}</option>
-                  </select>
-                  {errors.status && <p className="mt-2 text-sm text-red-600 flex items-center gap-1">⚠️ {errors.status.message}</p>}
-                  <p className="mt-2 text-xs text-gray-500">{t('home.draftsNote')}</p>
-                </div>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">{t('home.visibleTo')} *</label>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    {(['student', 'company', 'visitor'] as const).map((audience) => (
-                      <label key={audience} className="flex items-center gap-2 px-3 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-700">
-                        <input
-                          type="checkbox"
-                          value={audience}
-                          {...register('audience')}
-                          className="h-4 w-4 text-primary-600 border-gray-300 rounded"
-                        />
-                        {audience.charAt(0).toUpperCase() + audience.slice(1)}
-                      </label>
-                    ))}
-                  </div>
-                  {errors.audience && <p className="mt-2 text-sm text-red-600 flex items-center gap-1">⚠️ {errors.audience.message}</p>}
-                </div>
-
-                <div className="grid gap-4 md:grid-cols-2">
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">{t('home.categoryOptional')}</label>
-                    <input
-                      {...register('category')}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
-                      placeholder={t('pagesMisc.categoryPh')}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">{t('home.tagsOptional')}</label>
-                    <input
-                      {...register('tags')}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
-                      placeholder="internship, hackathon, alumni"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">{t('home.imageOptional')}</label>
-                  <div className="border-2 border-dashed border-gray-300 rounded-xl p-6 hover:border-primary-400 transition-colors">
-                    {imagePreview ? (
-                      <div className="relative">
-                        <img src={imagePreview} alt={t('pagesMisc.preview')} className="w-full h-48 object-cover rounded-lg" />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedImage(null);
-                            setImagePreview(null);
-                            setImageRemoved(true);
-                          }}
-                          className="absolute top-2 right-2 p-2 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors"
-                        >
-                          <Trash2 className="w-5 h-5" />
-                        </button>
-                      </div>
-                    ) : (
-                      <label className="flex flex-col items-center cursor-pointer">
-                        <div className="bg-primary-50 w-16 h-16 rounded-xl flex items-center justify-center mb-3">
-                          <Image className="w-8 h-8 text-primary-600" />
-                        </div>
-                        <span className="text-sm font-medium text-gray-700 mb-1">{t('home.clickToUpload')}</span>
-                        <span className="text-xs text-gray-500">{t('home.imageFormats')}</span>
-                        <input type="file" accept="image/*" onChange={handleImageSelect} className="hidden" />
-                      </label>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex gap-4 pt-4">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowForm(false);
-                      setSelectedImage(null);
-                      setImagePreview(null);
-                      setImageRemoved(false);
-                      setEditingNews(null);
-                    }}
-                    className="flex-1 px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 hover:border-gray-400 transition-colors font-semibold"
-                  >
-                    {t('common.cancel')}
-                  </button>
-                  <button type="submit" disabled={submitting} className="bg-ink flex-1 px-4 py-2 text-white rounded-md transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 hover:bg-primary-800 text-sm">
-                    {submitting ? (
-                      <>
-                        <div className="animate-spin rounded-full h-5 w-5 border border-white border-t-transparent" />
-                        {t('home.publishing')}
-                      </>
-                    ) : (
-                      <>
-                        <Newspaper className="w-5 h-5" />
-                        {editingNews ? t('common.saveChanges') : t('home.publishNews')}
-                      </>
-                    )}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={pendingDeleteId !== null}
+        onClose={() => { if (!deleting) setPendingDeleteId(null); }}
+        onConfirm={() => { if (pendingDeleteId) void handleDelete(pendingDeleteId); }}
+        title={t('home.confirmDeleteNews')}
+        confirmLabel={t('common.delete')}
+        isLoading={deleting}
+      />
 
       {/* News list */}
-      {news.length === 0 ? (
+      {newsError ? (
+        <ErrorState message={newsError} onRetry={fetchNews} />
+      ) : news.length === 0 ? (
         <div className="rounded-lg border border-line bg-surface px-6 py-12 text-center">
           
           <div className="relative text-center">
@@ -461,7 +196,7 @@ export function HomePage() {
             </div>
             <h3 className="text-base font-semibold text-gray-900 mb-3">{t('home.noNewsPosted')}</h3>
             <p className="text-sm text-muted-foreground mb-8 max-w-md mx-auto">{t('home.noNewsPostedDesc')}</p>
-            <button onClick={() => setShowForm(true)} className="bg-ink inline-flex items-center gap-2 px-4 py-2 text-white rounded-md transition-colors font-medium text-sm hover:bg-primary-800">
+            <button onClick={() => openForm(null)} className="bg-ink inline-flex items-center gap-2 px-4 py-2 text-white rounded-md transition-colors font-medium text-sm hover:bg-primary-800">
               <Plus className="w-4 h-4" />
               {t('home.createFirstNews')}
             </button>
@@ -609,14 +344,14 @@ export function HomePage() {
                     </div>
                   </div>
                   <button
-                    onClick={() => handleEdit(item)}
+                    onClick={() => openForm(item)}
                     className="p-3 text-gray-400 hover:text-primary-600 hover:bg-primary-50 rounded-xl transition-colors border border-transparent hover:border-primary-200"
                     aria-label={t('pagesMisc.editNews')}
                   >
                     <Pencil className="w-6 h-6" />
                   </button>
                   <button
-                    onClick={() => handleDelete(item._id)}
+                    onClick={() => setPendingDeleteId(item._id)}
                     className="p-3 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors border border-transparent hover:border-red-200"
                     aria-label={t('pagesMisc.deleteNews')}
                   >

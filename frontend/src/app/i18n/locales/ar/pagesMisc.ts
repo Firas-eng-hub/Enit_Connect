@@ -94,6 +94,7 @@ const pagesMisc = {
     candidacyUpdateFailed: "فشل تحديث حالة الترشح.",
     searchSaveFailed: "فشل حفظ البحث.",
     searchDeleteFailed: "فشل حذف البحث.",
+    newsDeleteFailed: "فشل حذف الخبر.",
 };
 
 export default pagesMisc;

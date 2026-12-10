@@ -91,6 +91,9 @@ const home = {
     pageSizeLabel: 'Page size',
     audience: 'audience',
     confirmDeleteNews: 'Are you sure you want to delete this news?',
+    removeImage: "Remove image",
+    titlePh: "Enter news title",
+    contentPh: "Write the news content...",
 };
 
 export default home;
