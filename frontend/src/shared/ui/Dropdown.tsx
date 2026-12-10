@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, type ReactNode } from 'react';
+import { cloneElement, isValidElement, useState, useRef, useEffect, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 
@@ -12,6 +12,36 @@ export interface DropdownProps {
 export function Dropdown({ trigger, children, align = 'right', className }: DropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  const menuItems = () =>
+    Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])') ?? []);
+
+  // Move focus into the menu when it opens, so arrow keys work right away.
+  useEffect(() => {
+    if (isOpen) menuItems()[0]?.focus();
+  }, [isOpen]);
+
+  function handleMenuKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
+    const items = menuItems();
+    if (items.length === 0) return;
+    const index = items.indexOf(document.activeElement as HTMLElement);
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      items[(index + 1) % items.length].focus();
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      items[(index - 1 + items.length) % items.length].focus();
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      items[0].focus();
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      items[items.length - 1].focus();
+    } else if (event.key === 'Tab') {
+      setIsOpen(false);
+    }
+  }
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -28,6 +58,7 @@ export function Dropdown({ trigger, children, align = 'right', className }: Drop
     function handleEscape(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         setIsOpen(false);
+        dropdownRef.current?.querySelector<HTMLElement>('button, [tabindex]')?.focus();
       }
     }
 
@@ -39,13 +70,22 @@ export function Dropdown({ trigger, children, align = 'right', className }: Drop
 
   return (
     <div ref={dropdownRef} className={cn('relative inline-block', className)}>
+      {/* The trigger is expected to be a <button>, which handles keyboard activation itself. */}
       <div onClick={() => setIsOpen(!isOpen)} className="cursor-pointer">
-        {trigger}
+        {isValidElement(trigger)
+          ? cloneElement(trigger as ReactElement<Record<string, unknown>>, {
+              'aria-haspopup': 'menu',
+              'aria-expanded': isOpen,
+            })
+          : trigger}
       </div>
       {isOpen && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
           <div
+            ref={menuRef}
+            role="menu"
+            onKeyDown={handleMenuKeyDown}
             className={cn(
               'absolute z-50 mt-2 min-w-[200px] bg-surface rounded-lg border border-line',
               'shadow-overlay animate-fade-in overflow-hidden',
@@ -74,6 +114,8 @@ export interface DropdownItemProps {
 export function DropdownItem({ children, onClick, disabled, danger, icon, className }: DropdownItemProps) {
   return (
     <button
+      type="button"
+      role="menuitem"
       onClick={onClick}
       disabled={disabled}
       className={cn(
@@ -84,14 +126,14 @@ export function DropdownItem({ children, onClick, disabled, danger, icon, classN
         className
       )}
     >
-      {icon && <span className="w-4 h-4 flex-shrink-0">{icon}</span>}
+      {icon && <span className="w-4 h-4 flex-shrink-0" aria-hidden="true">{icon}</span>}
       {children}
     </button>
   );
 }
 
 export function DropdownDivider() {
-  return <div className="my-1 border-t border-border" />;
+  return <div role="separator" className="my-1 border-t border-border" />;
 }
 
 export interface DropdownButtonProps {
@@ -110,7 +152,7 @@ export function DropdownButton({ children, className }: DropdownButtonProps) {
       )}
     >
       {children}
-      <ChevronDown className="w-4 h-4" />
+      <ChevronDown className="w-4 h-4" aria-hidden="true" />
     </button>
   );
 }

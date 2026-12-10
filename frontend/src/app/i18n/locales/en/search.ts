@@ -85,6 +85,7 @@ const search = {
     saveSearch: "Save Search",
     nameSearch: "Give this search a name...",
     cancel: "Cancel",
+    deleteSavedSearch: "Delete saved search \"{{name}}\"",
 };
 
 export default search;

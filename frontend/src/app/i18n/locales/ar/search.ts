@@ -85,6 +85,7 @@ const search = {
     saveSearch: "حفظ البحث",
     nameSearch: "سمِّ هذا البحث…",
     cancel: "إلغاء",
+    deleteSavedSearch: "حذف البحث المحفوظ \"{{name}}\"",
 };
 
 export default search;

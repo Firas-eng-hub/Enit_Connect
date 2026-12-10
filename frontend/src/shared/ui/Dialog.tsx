@@ -28,27 +28,55 @@ export function Dialog({ open, onClose, title, description, children, size = 'md
   const overlayRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
 
-  // Handle escape key
+  // Keep the latest onClose without re-running the open/close effect (callers often pass inline functions,
+  // and re-running it would steal focus from the field being edited).
+  const onCloseRef = useRef(onClose);
   useEffect(() => {
-    function handleEscape(event: KeyboardEvent) {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  // Escape to close, Tab kept inside the dialog, focus restored on close
+  useEffect(() => {
+    if (!open) return;
+
+    function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
-        onClose();
+        onCloseRef.current();
+        return;
+      }
+      if (event.key !== 'Tab' || !contentRef.current) return;
+      const focusable = Array.from(
+        contentRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((el) => el.offsetParent !== null || el === document.activeElement);
+      if (focusable.length === 0) {
+        event.preventDefault();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+      if (event.shiftKey && (active === first || active === contentRef.current)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus();
       }
     }
 
     const previouslyFocused = document.activeElement as HTMLElement | null;
-    if (open) {
-      document.addEventListener('keydown', handleEscape);
-      document.body.style.overflow = 'hidden';
-      contentRef.current?.focus();
-    }
+    document.addEventListener('keydown', handleKeyDown);
+    document.body.style.overflow = 'hidden';
+    contentRef.current?.focus();
 
     return () => {
-      document.removeEventListener('keydown', handleEscape);
+      document.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = '';
-      if (open) previouslyFocused?.focus?.();
+      previouslyFocused?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   // Handle click outside
   function handleOverlayClick(event: React.MouseEvent) {

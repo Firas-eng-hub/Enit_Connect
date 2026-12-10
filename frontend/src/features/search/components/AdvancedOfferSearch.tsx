@@ -170,14 +170,18 @@ export function AdvancedOfferSearch({ onSelectOffer }: AdvancedOfferSearchProps)
                     {savedSearches.map((s) => (
                         <div
                             key={s.id}
-                            className="flex items-center gap-1 px-3 py-1.5 bg-primary-50 text-primary-700 rounded-full text-sm font-medium shrink-0 cursor-pointer hover:bg-primary-100 transition-colors group"
+                            className="flex items-center gap-1 px-3 py-1.5 bg-primary-50 text-primary-700 rounded-full text-sm font-medium shrink-0 hover:bg-primary-100 transition-colors group"
                         >
-                            <span onClick={() => loadSavedSearch(s)}>{s.name}</span>
+                            <button type="button" onClick={() => loadSavedSearch(s)} className="rounded-sm">
+                                {s.name}
+                            </button>
                             <button
+                                type="button"
                                 onClick={() => deleteSavedSearch(s.id)}
-                                className="opacity-0 group-hover:opacity-100 transition-opacity ml-1"
+                                aria-label={t('search.deleteSavedSearch', { name: s.name })}
+                                className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity ms-1 rounded-sm"
                             >
-                                <X className="w-3 h-3" />
+                                <X className="w-3 h-3" aria-hidden="true" />
                             </button>
                         </div>
                     ))}
