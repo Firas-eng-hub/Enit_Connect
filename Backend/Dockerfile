@@ -4,7 +4,7 @@
 # ============================================
 
 # Node 22 LTS (Node 18 is end-of-life)
-FROM node:22-alpine AS base
+FROM node:25-alpine AS base
 
 # Install dumb-init for proper signal handling and curl for healthcheck
 # apk upgrade: pick up patched Alpine packages (Trivy gates on fixable HIGH/CRITICAL in CI)
