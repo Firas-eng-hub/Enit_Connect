@@ -10,6 +10,7 @@ import { getApiErrorMessage } from '@/shared/lib/utils';
 import { Alert } from '@/shared/ui/Alert';
 import { Button } from '@/shared/ui/Button';
 import { Input } from '@/shared/ui/Input';
+import { ConfirmDialog } from '@/shared/ui/Dialog';
 
 const buildPartnerSchema = (t: TFunction) =>
   z.object({
@@ -27,6 +28,7 @@ export function PartnersPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [formSuccess, setFormSuccess] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
   const { data: partners = [], isLoading, isError, refetch } = usePartners();
   const createPartner = useCreatePartner();
@@ -116,7 +118,6 @@ export function PartnersPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm(t('partnersAdmin.confirmDelete'))) return;
     setDeletingId(id);
     try {
       await deletePartner.mutateAsync(id);
@@ -125,6 +126,7 @@ export function PartnersPage() {
       setFormError(getApiErrorMessage(err, t('partnersAdmin.deleteFailed')));
     } finally {
       setDeletingId(null);
+      setPendingDeleteId(null);
     }
   };
 
@@ -338,7 +340,7 @@ export function PartnersPage() {
                   size="sm"
                   className="mt-3 w-full"
                   leftIcon={<Trash2 className="w-4 h-4" />}
-                  onClick={() => handleDelete(partner._id)}
+                  onClick={() => setPendingDeleteId(partner._id)}
                   isLoading={deletingId === partner._id && deletePartner.isPending}
                   disabled={deletePartner.isPending && deletingId !== partner._id}
                 >
@@ -349,6 +351,15 @@ export function PartnersPage() {
           </div>
         )}
       </section>
+
+      <ConfirmDialog
+        open={pendingDeleteId !== null}
+        onClose={() => { if (!deletePartner.isPending) setPendingDeleteId(null); }}
+        onConfirm={() => { if (pendingDeleteId) void handleDelete(pendingDeleteId); }}
+        title={t('partnersAdmin.confirmDelete')}
+        confirmLabel={t('common.delete')}
+        isLoading={deletePartner.isPending}
+      />
     </div>
   );
 }

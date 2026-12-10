@@ -90,6 +90,10 @@ const pagesMisc = {
     city: "City",
     about: "About",
     noBio: "No bio provided yet.",
+    offerMissing: "The offer could not be found.",
+    candidacyUpdateFailed: "Failed to update candidacy status.",
+    searchSaveFailed: "Failed to save search.",
+    searchDeleteFailed: "Failed to delete search.",
 };
 
 export default pagesMisc;

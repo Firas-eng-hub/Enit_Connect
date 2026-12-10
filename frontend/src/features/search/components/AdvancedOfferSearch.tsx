@@ -15,6 +15,7 @@ import { searchApi } from '@/entities/search/api';
 import type { SearchFilters, SearchOffer, SavedSearch } from '@/entities/search/api';
 import { cn, formatDate } from '@/shared/lib/utils';
 import httpClient from '@/shared/api/httpClient';
+import { useToastHelpers } from '@/shared/ui';
 
 const OFFER_TYPES = ['PFA', 'PFE', 'Intership', 'Job'];
 
@@ -36,6 +37,7 @@ interface AdvancedOfferSearchProps {
 
 export function AdvancedOfferSearch({ onSelectOffer }: AdvancedOfferSearchProps) {
   const { t } = useTranslation();
+    const toast = useToastHelpers();
     const [query, setQuery] = useState('');
     const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
     const [companyId, setCompanyId] = useState('');
@@ -130,7 +132,7 @@ export function AdvancedOfferSearch({ onSelectOffer }: AdvancedOfferSearchProps)
             setShowSaveModal(false);
             setSaveName('');
         } catch {
-            alert('Failed to save search');
+            toast.error(t('pagesMisc.searchSaveFailed'));
         }
     };
 
@@ -152,7 +154,7 @@ export function AdvancedOfferSearch({ onSelectOffer }: AdvancedOfferSearchProps)
             await searchApi.deleteSaved(id);
             setSavedSearches((prev) => prev.filter((s) => s.id !== id));
         } catch {
-            alert('Failed to delete search');
+            toast.error(t('pagesMisc.searchDeleteFailed'));
         }
     };
 

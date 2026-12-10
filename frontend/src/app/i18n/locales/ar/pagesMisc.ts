@@ -90,6 +90,10 @@ const pagesMisc = {
     city: "المدينة",
     about: "نبذة",
     noBio: "لا توجد نبذة بعد.",
+    offerMissing: "تعذر العثور على العرض.",
+    candidacyUpdateFailed: "فشل تحديث حالة الترشح.",
+    searchSaveFailed: "فشل حفظ البحث.",
+    searchDeleteFailed: "فشل حذف البحث.",
 };
 
 export default pagesMisc;

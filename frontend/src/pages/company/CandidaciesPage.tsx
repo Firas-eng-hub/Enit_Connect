@@ -6,6 +6,7 @@ import httpClient from '@/shared/api/httpClient';
 import type { Offer, Candidacy } from '@/entities/offer/types';
 import type { Student } from '@/entities/student/types';
 import { formatDate } from '@/shared/lib/utils';
+import { useToastHelpers } from '@/shared/ui';
 
 interface CandidacyWithStudent extends Candidacy {
   student?: Student;
@@ -13,6 +14,7 @@ interface CandidacyWithStudent extends Candidacy {
 
 export function CandidaciesPage() {
   const { t } = useTranslation();
+  const toast = useToastHelpers();
   const { id } = useParams<{ id: string }>();
   const [offer, setOffer] = useState<Offer | null>(null);
   const [candidacies, setCandidacies] = useState<CandidacyWithStudent[]>([]);
@@ -73,7 +75,7 @@ export function CandidaciesPage() {
 
   const updateCandidacyStatus = async (candidacy: CandidacyWithStudent, status: 'accepted' | 'rejected') => {
     if (!offer?._id) {
-      alert('Offer is missing.');
+      toast.error(t('pagesMisc.offerMissing'));
       return;
     }
 
@@ -89,7 +91,7 @@ export function CandidaciesPage() {
       ));
     } catch (err) {
       console.error('Failed to update candidacy:', err);
-      alert('Failed to update candidacy status.');
+      toast.error(t('pagesMisc.candidacyUpdateFailed'));
     }
   };
 

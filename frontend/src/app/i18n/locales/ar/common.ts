@@ -11,6 +11,8 @@ const common = {
     all: 'الكل', active: '✓ نشط',
     saveChanges: 'حفظ التغييرات', saving: 'جارٍ الحفظ...',
     editProfile: 'تعديل الملف الشخصي', creating: 'جارٍ الإنشاء...',
+    retry: "إعادة المحاولة",
+    loadFailed: "حدث خطأ أثناء تحميل هذه الصفحة.",
 };
 
 export default common;

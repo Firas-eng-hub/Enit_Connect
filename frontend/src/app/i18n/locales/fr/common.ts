@@ -11,6 +11,8 @@ const common = {
     all: 'Tous', active: '✓ Actif',
     saveChanges: 'Enregistrer les modifications', saving: 'Enregistrement...',
     editProfile: 'Modifier le profil', creating: 'Création...',
+    retry: "Réessayer",
+    loadFailed: "Une erreur est survenue lors du chargement de cette page.",
 };
 
 export default common;

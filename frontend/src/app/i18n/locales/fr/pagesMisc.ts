@@ -90,6 +90,10 @@ const pagesMisc = {
     city: "Ville",
     about: "À propos",
     noBio: "Aucune présentation.",
+    offerMissing: "L'offre est introuvable.",
+    candidacyUpdateFailed: "Échec de la mise à jour du statut de la candidature.",
+    searchSaveFailed: "Échec de l'enregistrement de la recherche.",
+    searchDeleteFailed: "Échec de la suppression de la recherche.",
 };
 
 export default pagesMisc;
