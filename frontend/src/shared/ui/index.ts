@@ -23,6 +23,7 @@ export { Avatar, AvatarGroup, type AvatarProps } from './Avatar';
 // Loading & empty states
 export { Skeleton, SkeletonText, SkeletonCard, SkeletonAvatar, SkeletonTable, SkeletonList } from './Skeleton';
 export { EmptyState } from './EmptyState';
+export { PageState, ErrorState, type PageStateProps, type ErrorStateProps } from './PageState';
 
 // Overlays
 export { Modal, type ModalProps } from './Modal';

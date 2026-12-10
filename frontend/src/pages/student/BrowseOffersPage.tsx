@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import httpClient from '@/shared/api/httpClient';
 import type { Offer } from '@/entities/offer/types';
 import { OfferCard, ApplyModal, useOfferTypeLabel } from '@/features/offers/components';
 import { PageHeader } from '@/shared/ui/PageHeader';
-import { Alert } from '@/shared/ui/Alert';
+import { ErrorState } from '@/shared/ui/PageState';
 import { cn } from '@/shared/lib/utils';
 
 interface CompanyInfo {
@@ -26,8 +26,9 @@ export function BrowseOffersPage() {
   const [selectedOffer, setSelectedOffer] = useState<Offer | null>(null);
   const [filter, setFilter] = useState<string>('all');
 
-  useEffect(() => {
-    const fetchOffers = async () => {
+  const fetchOffers = useCallback(async () => {
+    setLoading(true);
+    setHasError(false);
       try {
         const response = await httpClient.get('/api/offers');
         const raw = Array.isArray(response.data) ? response.data : [];
@@ -48,9 +49,11 @@ export function BrowseOffersPage() {
       } finally {
         setLoading(false);
       }
-    };
-    fetchOffers();
   }, []);
+
+  useEffect(() => {
+    fetchOffers();
+  }, [fetchOffers]);
 
   const handleApply = async (offerId: string, coverLetter: string) => {
     await httpClient.post(`/api/student/apply/${offerId}`, { body: coverLetter });
@@ -63,7 +66,7 @@ export function BrowseOffersPage() {
     <div>
       <PageHeader title={t('offers.browseOffers')} description={t('offers.browseOffersSubtitle')} />
 
-      {hasError && <Alert variant="danger">{t('errors.pageBody')}</Alert>}
+      {hasError && <ErrorState message={t('errors.pageBody')} onRetry={fetchOffers} />}
 
       {!loading && !hasError && offers.length > 0 && (
         <div role="group" aria-label={t('offers.filterByType')} className="mb-6 flex flex-wrap items-center gap-2">
@@ -106,7 +109,7 @@ export function BrowseOffersPage() {
         </div>
       )}
 
-      {!loading && filteredOffers.length > 0 && (
+      {!loading && !hasError && filteredOffers.length > 0 && (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {filteredOffers.map((offer, index) => {
             const company = companyFor(offer.companyid);

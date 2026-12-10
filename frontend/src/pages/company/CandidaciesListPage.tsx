@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import httpClient from '@/shared/api/httpClient';
@@ -7,15 +7,18 @@ import { useOfferTypeLabel } from '@/features/offers/components';
 import { formatDate } from '@/shared/lib/utils';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { Badge } from '@/shared/ui/Badge';
+import { ErrorState } from '@/shared/ui/PageState';
 
 export function CandidaciesListPage() {
   const { t } = useTranslation();
   const typeLabel = useOfferTypeLabel();
   const [offers, setOffers] = useState<Offer[]>([]);
   const [loading, setLoading] = useState(true);
+  const [hasError, setHasError] = useState(false);
 
-  useEffect(() => {
-    const fetchOffers = async () => {
+  const fetchOffers = useCallback(async () => {
+    setLoading(true);
+    setHasError(false);
       try {
         const companyId = localStorage.getItem('company_id');
         if (!companyId) return;
@@ -28,12 +31,15 @@ export function CandidaciesListPage() {
         );
       } catch {
         setOffers([]);
+        setHasError(true);
       } finally {
         setLoading(false);
       }
-    };
-    fetchOffers();
   }, []);
+
+  useEffect(() => {
+    fetchOffers();
+  }, [fetchOffers]);
 
   const totalApplications = offers.reduce((sum, offer) => sum + (offer.candidacies?.length || 0), 0);
   const withApplicants = offers.filter((o) => (o.candidacies?.length || 0) > 0).length;
@@ -57,6 +63,8 @@ export function CandidaciesListPage() {
 
       {loading ? (
         <div className="h-40 rounded-lg border border-line bg-surface" aria-hidden="true" />
+      ) : hasError ? (
+        <ErrorState onRetry={fetchOffers} />
       ) : offers.length === 0 ? (
         <div className="rounded-lg border border-line bg-surface px-6 py-12 text-center">
           <h2 className="text-base">{t('candidaciesList.emptyTitle')}</h2>

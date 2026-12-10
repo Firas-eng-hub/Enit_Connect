@@ -6,7 +6,7 @@ import httpClient from '@/shared/api/httpClient';
 import type { Offer, Candidacy } from '@/entities/offer/types';
 import type { Student } from '@/entities/student/types';
 import { formatDate } from '@/shared/lib/utils';
-import { useToastHelpers } from '@/shared/ui';
+import { useToastHelpers, ErrorState, Skeleton, SkeletonList } from '@/shared/ui';
 
 interface CandidacyWithStudent extends Candidacy {
   student?: Student;
@@ -35,6 +35,8 @@ export function CandidaciesPage() {
       return;
     }
 
+    setLoading(true);
+    setError(null);
     try {
       const response = await httpClient.get(`/api/offers/candidacies?id=${id}`);
       setOffer(response.data);
@@ -97,14 +99,16 @@ export function CandidaciesPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" />
+      <div className="space-y-6" aria-busy="true">
+        <Skeleton className="h-4 w-32" />
+        <Skeleton className="h-8 w-1/2" />
+        <SkeletonList items={4} />
       </div>
     );
   }
 
   if (error) {
-    return <div className="bg-red-50 text-red-600 p-4 rounded-lg">{error}</div>;
+    return <ErrorState message={error} onRetry={isValidOfferId ? fetchCandidacies : undefined} />;
   }
 
   return (
@@ -284,8 +288,10 @@ export function CandidaciesPage() {
                 </div>
               </div>
             ) : (
-              <div className="flex items-center justify-center h-32">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" />
+              <div className="space-y-3 py-4" aria-busy="true">
+                <Skeleton className="h-4 w-1/2" />
+                <Skeleton className="h-4 w-2/3" />
+                <Skeleton className="h-4 w-1/3" />
               </div>
             )}
             </div>

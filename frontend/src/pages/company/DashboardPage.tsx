@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PageHeader } from '@/shared/ui/PageHeader';
+import { ErrorState } from '@/shared/ui/PageState';
 import { MapPin } from 'lucide-react';
 import {
     BarChart,
@@ -47,8 +48,9 @@ export function CompanyDashboardPage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
-    useEffect(() => {
-        async function fetchAll() {
+    const fetchAll = useCallback(async () => {
+        setLoading(true);
+        setError(null);
             try {
                 const [ovRes, trRes, coRes, deRes] = await Promise.all([
                     companyStatsApi.getOverview(),
@@ -66,27 +68,29 @@ export function CompanyDashboardPage() {
             } finally {
                 setLoading(false);
             }
-        }
-        fetchAll();
     }, [t]);
+
+    useEffect(() => {
+        fetchAll();
+    }, [fetchAll]);
 
     if (loading) {
         return (
             <div className="space-y-6 animate-pulse">
                 <div className="mb-6 pb-5 border-b border-line" />
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                    {[...Array(4)].map((_, i) => <div key={i} className="h-28 bg-gray-200 rounded-2xl" />)}
+                    {[...Array(4)].map((_, i) => <div key={i} className="h-28 bg-neutral-100 rounded-lg" />)}
                 </div>
                 <div className="grid lg:grid-cols-2 gap-6">
-                    <div className="h-72 bg-gray-200 rounded-2xl" />
-                    <div className="h-72 bg-gray-200 rounded-2xl" />
+                    <div className="h-72 bg-neutral-100 rounded-lg" />
+                    <div className="h-72 bg-neutral-100 rounded-lg" />
                 </div>
             </div>
         );
     }
 
     if (error) {
-        return <div className="bg-red-50 text-red-600 p-4 rounded-xl border border-red-200">{error}</div>;
+        return <ErrorState message={error} onRetry={fetchAll} />;
     }
 
     const statCards = overview

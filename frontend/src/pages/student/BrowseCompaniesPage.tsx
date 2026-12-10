@@ -6,6 +6,7 @@ import { config } from '@/app/config/env';
 import { Alert } from '@/shared/ui/Alert';
 import { Button } from '@/shared/ui/Button';
 import { Dialog, DialogFooter } from '@/shared/ui/Dialog';
+import { SkeletonList } from '@/shared/ui/Skeleton';
 import { getApiErrorMessage } from '@/shared/lib/utils';
 
 type CompanyCard = {
@@ -276,7 +277,11 @@ export function BrowseCompaniesPage() {
       </div>
 
       {error && (
-        <Alert variant="danger" onClose={() => setError(null)}>
+        <Alert
+          variant="danger"
+          onClose={() => setError(null)}
+          action={{ label: t('common.retry'), onClick: () => fetchCompanies(0) }}
+        >
           {error}
         </Alert>
       )}
@@ -295,9 +300,7 @@ export function BrowseCompaniesPage() {
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center h-44 bg-white rounded-2xl border border-gray-200">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" />
-        </div>
+        <SkeletonList items={4} />
       ) : companies.length === 0 ? (
         <div className="bg-white rounded-2xl border border-gray-200 p-12 text-center">
           <Building2 className="w-10 h-10 text-gray-400 mx-auto mb-4" />

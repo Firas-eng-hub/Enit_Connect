@@ -8,6 +8,7 @@ import { render } from '@/test/test-utils';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { CandidaciesPage } from '@/pages/company/CandidaciesPage';
 import httpClient from '@/shared/api/httpClient';
+import { ToastProvider } from '@/shared/ui/Toast';
 
 vi.mock('@/shared/api/httpClient', () => {
   const mock = {
@@ -36,11 +37,13 @@ describe('CompanyCandidaciesPage', () => {
 
   const renderPage = () =>
     render(
+      <ToastProvider>
       <MemoryRouter initialEntries={['/company/candidacies/507f1f77bcf86cd799439011']}>
         <Routes>
           <Route path="/company/candidacies/:id" element={<CandidaciesPage />} />
         </Routes>
       </MemoryRouter>
+      </ToastProvider>
     );
 
   it('should render candidacies page without crashing', async () => {

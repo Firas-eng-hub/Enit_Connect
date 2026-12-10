@@ -10,6 +10,8 @@ import httpClient from '@/shared/api/httpClient';
 import type { News } from '@/entities/news/types';
 import { formatDate, getApiErrorMessage } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/Button';
+import { ErrorState } from '@/shared/ui/PageState';
+import { Skeleton, SkeletonCard } from '@/shared/ui/Skeleton';
 
 const buildNewsSchema = (t: TFunction) =>
   z.object({
@@ -222,8 +224,11 @@ export function HomePage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" />
+      <div className="space-y-6" aria-busy="true">
+        <Skeleton className="h-8 w-1/3" />
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, i) => <SkeletonCard key={i} />)}
+        </div>
       </div>
     );
   }
@@ -673,7 +678,7 @@ export function HomePage() {
               {t('home.loadingMessages')}
             </div>
           ) : messagesError ? (
-            <div className="text-sm text-red-600">{messagesError}</div>
+            <ErrorState message={messagesError} onRetry={fetchMessages} />
           ) : recentUnread.length === 0 ? (
             <div className="text-sm text-gray-500">{t('home.noUnread')}</div>
           ) : (
