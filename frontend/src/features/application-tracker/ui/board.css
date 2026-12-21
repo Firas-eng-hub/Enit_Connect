@@ -1,0 +1,85 @@
+/* Application board: the landing page's drafting grid and route, applied to real applications.
+   Everything on it is information; the gold is reserved for "you are here" and "your turn". */
+.trk-board {
+  --trk-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --trk-sweep: cubic-bezier(0.6, 0, 0.3, 1);
+  --trk-sweep-time: 1500ms;
+  --trk-deep: #0d2136;
+  background-color: var(--trk-deep);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M24 0H0V24' fill='none' stroke='%23ffffff' stroke-opacity='0.045'/%3E%3C/svg%3E");
+  color: #fff;
+}
+.trk-board :focus-visible { outline: 2px solid rgb(var(--gold)); outline-offset: 2px; box-shadow: none; }
+
+.trk-rail { stroke: #1f3f63; stroke-width: 1; }
+.trk-tick { stroke: #fff; stroke-opacity: 0.1; stroke-dasharray: 2 5; }
+
+/* Lines */
+.trk-line { fill: none; stroke: #7f9bb8; stroke-width: 2; transition: stroke 200ms, opacity 200ms; }
+.trk-line--attention, .trk-line--agreed { stroke: #dae3ee; }
+.trk-line--offer { stroke: #dae3ee; }
+.trk-line--closed { stroke: #41607f; }
+.trk-future { fill: none; stroke: #7f9bb8; stroke-width: 2; stroke-dasharray: 0.1 6; stroke-linecap: round; }
+.trk-hit { fill: none; stroke: transparent; stroke-width: 18; pointer-events: stroke; cursor: pointer; }
+.trk-stop { fill: var(--trk-deep); stroke: #7f9bb8; stroke-width: 2; }
+.trk-stop--closed { stroke: #41607f; }
+.trk-stop--active { stroke: rgb(var(--gold)); }
+.trk-buffer { stroke: #5f7fa3; stroke-width: 3; stroke-linecap: round; }
+.trk-here { fill: var(--trk-deep); stroke: #dae3ee; stroke-width: 2.5; }
+.trk-here.is-active { stroke: rgb(var(--gold)); }
+.trk-halo { fill: rgb(var(--gold) / 0.22); }
+.trk-mark { stroke: #dfba66; stroke-width: 2; fill: var(--trk-deep); }
+.trk-mark--agreed { fill: #dfba66; }
+.trk-has-focus .trk-group:not(.is-focus) { opacity: 0.32; }
+.trk-group { transition: opacity 200ms; }
+
+/* The selected line is retraced in gold. */
+.trk-active {
+  fill: none; stroke: rgb(var(--gold)); stroke-width: 3;
+  stroke-dasharray: 1; animation: trk-trace 800ms var(--trk-ease) both;
+}
+@keyframes trk-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+/* Opening: "today" travels across the board like a plotter head and draws the lines behind it. */
+.trk-drawn { clip-path: inset(0 calc(100% - var(--trk-today)) 0 0); }
+.trk-opening .trk-drawn { animation: trk-reveal var(--trk-sweep-time) var(--trk-sweep) both; }
+@keyframes trk-reveal {
+  from { clip-path: inset(0 calc(100% - var(--trk-start)) 0 0); }
+  to { clip-path: inset(0 calc(100% - var(--trk-today)) 0 0); }
+}
+.trk-now { stroke: rgb(var(--gold)); stroke-width: 1.5; }
+.trk-opening .trk-now { animation: trk-now var(--trk-sweep-time) var(--trk-sweep) both; }
+@keyframes trk-now {
+  from { transform: translateX(calc(var(--trk-start) - var(--trk-today))); }
+  to { transform: none; }
+}
+.trk-opening .trk-late { animation: trk-late 500ms var(--trk-ease) backwards; animation-delay: calc(1300ms + var(--trk-order, 0) * 45ms); }
+@keyframes trk-late { from { opacity: 0; } to { opacity: 1; } }
+
+.trk-label { color: #dae3ee; transition: color 200ms, opacity 200ms; }
+.trk-label:hover, .trk-label.is-active { color: #fff; }
+.trk-has-focus .trk-label:not(.is-focus) { opacity: 0.4; }
+
+/* Interview pass: notches where the stub would tear off. */
+.trk-pass { position: relative; }
+.trk-pass-tear { position: relative; }
+.trk-pass-tear::before, .trk-pass-tear::after {
+  content: ''; position: absolute; width: 14px; height: 14px; border-radius: 50%;
+  background: rgb(var(--surface)); border: 1px solid rgb(var(--line));
+}
+@media (min-width: 640px) {
+  .trk-pass-tear::before, .trk-pass-tear::after { inset-inline-start: -7.5px; }
+  .trk-pass-tear::before { top: -8px; clip-path: inset(50% 0 0 0); }
+  .trk-pass-tear::after { bottom: -8px; clip-path: inset(0 0 50% 0); }
+}
+@media (max-width: 639.9px) {
+  .trk-pass-tear::before, .trk-pass-tear::after { top: -7.5px; }
+  .trk-pass-tear::before { left: -8px; clip-path: inset(0 0 0 50%); }
+  .trk-pass-tear::after { right: -8px; clip-path: inset(0 50% 0 0); }
+}
+.trk-pass { animation: trk-pass 450ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes trk-pass { from { opacity: 0; transform: rotateX(-24deg); transform-origin: 50% 0; } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .trk-opening .trk-drawn, .trk-opening .trk-now, .trk-opening .trk-late, .trk-active, .trk-pass { animation: none; }
+}

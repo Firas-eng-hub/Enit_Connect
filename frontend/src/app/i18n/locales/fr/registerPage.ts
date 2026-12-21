@@ -45,6 +45,9 @@ const registerPage = {
     termsOfService: 'Conditions d\'utilisation',
     and: 'et',
     privacyPolicy: 'Politique de confidentialité',
+    promotionRequired: "Sélectionnez votre promotion.",
+    promotionHint: "Les trois dernières promotions s'inscrivent comme étudiants, les précédentes comme anciens élèves.",
+    registersAs: { Student: "Votre compte sera un compte étudiant.", Alumni: "Promotion {{year}} : votre compte sera un compte ancien élève, et vous pourrez conseiller des étudiants." },
 };
 
 export default registerPage;

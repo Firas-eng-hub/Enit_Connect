@@ -216,6 +216,8 @@ describe("A01:2021 Broken Access Control", () => {
   });
 
   it("applicant info is refused to another student", async () => {
+    // The caller is a real, signed-in account: the refusal must come from the access rule.
+    require("../../repositories").passwordResetRepository.findPasswordState.mockResolvedValueOnce({ password_changed_at: null });
     const otherStudent = tokenFor(GHOST_ID);
     const res = await auth(request(app).get(`/api/company/user/${STUDENT_ID}`), otherStudent);
     expect(res.status).toBe(403);

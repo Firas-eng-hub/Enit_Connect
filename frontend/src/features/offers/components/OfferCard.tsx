@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { Building2 } from 'lucide-react';
+import type { StudentApplication } from '@/entities/application';
 import type { Offer } from '@/entities/offer/types';
 import { Badge } from '@/shared/ui/Badge';
 import { Button } from '@/shared/ui/Button';
@@ -13,6 +15,8 @@ interface OfferCardProps {
   companySector?: string;
   onApply?: () => void;
   showApplyButton?: boolean;
+  /** Set when the student already applied: the card links to it instead of offering to apply. */
+  application?: StudentApplication;
 }
 
 export function OfferCard({
@@ -22,6 +26,7 @@ export function OfferCard({
   companySector,
   onApply,
   showApplyButton = true,
+  application,
 }: OfferCardProps) {
   const { t } = useTranslation();
   const typeLabel = useOfferTypeLabel();
@@ -62,9 +67,18 @@ export function OfferCard({
 
       {showApplyButton && onApply && (
         <div className="mt-auto pt-5">
-          <Button variant="secondary" onClick={onApply} className="w-full">
-            {t('home.applyNow')}
-          </Button>
+          {application ? (
+            <Link
+              to={`/user/applications?a=${application.id}`}
+              className="flex h-9 w-full items-center justify-center rounded-md bg-canvas px-4 text-sm font-medium text-ink hover:bg-neutral-100"
+            >
+              {t('applications.apply.seeStatus', { status: t(`applications.stages.${application.status}`) })}
+            </Link>
+          ) : (
+            <Button variant="secondary" onClick={onApply} className="w-full">
+              {t('home.applyNow')}
+            </Button>
+          )}
         </div>
       )}
     </article>

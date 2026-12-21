@@ -117,7 +117,7 @@ exports.checkAuth = async (req, res) => {
         return res.status(500).json({ authenticated: false, message: "Internal server error." });
       }
 
-      if (!user) {
+      if (!user || authJwt.isIssuedBeforePasswordChange(user, decoded.iat)) {
         return res.status(200).json({ authenticated: false });
       }
 
@@ -127,7 +127,9 @@ exports.checkAuth = async (req, res) => {
         user: {
           id: user.id,
           email: user.email,
-          name: user.firstname ? `${user.firstname} ${user.lastname}` : user.name || 'Administrator'
+          name: user.firstname ? `${user.firstname} ${user.lastname}` : user.name || 'Administrator',
+          // "Student" or "Alumni", so the interface can name the account correctly.
+          ...(userType === 'student' && { accountType: user.type }),
         }
       });
     });

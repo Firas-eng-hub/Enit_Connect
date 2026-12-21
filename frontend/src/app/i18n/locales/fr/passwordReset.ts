@@ -1,0 +1,25 @@
+const passwordReset = {
+    title: 'Réinitialiser votre mot de passe',
+    body: 'Saisissez votre adresse e-mail. Nous vous enverrons un code pour choisir un nouveau mot de passe.',
+    send: 'Envoyer le code',
+    backToSignIn: 'Retour à la connexion',
+    codeTitle: 'Choisissez un nouveau mot de passe',
+    codeBody: "S'il existe un compte pour cette adresse, un code à 6 chiffres a été envoyé à",
+    code: "Code reçu par e-mail",
+    codeError: 'Saisissez le code à 6 chiffres reçu par e-mail.',
+    invalidCode: 'Ce code est faux ou a expiré. Vérifiez-le, ou demandez-en un nouveau.',
+    newPassword: 'Nouveau mot de passe',
+    save: 'Enregistrer le mot de passe',
+    noCode: 'Pas de code ?',
+    noCodeBody: "Vérifiez vos courriers indésirables, ainsi que l'adresse et le type de compte.",
+    resend: 'Envoyer un nouveau code',
+    resendIn: 'Nouveau code possible dans {{seconds}} s',
+    resent: 'Si le compte existe, un nouveau code a été envoyé.',
+    otherAddress: 'Utiliser une autre adresse',
+    requestFailed: "Le code n'a pas pu être envoyé. Vérifiez votre connexion et réessayez.",
+    resetFailed: "Votre mot de passe n'a pas été modifié. Vérifiez votre connexion et réessayez.",
+    doneTitle: 'Mot de passe modifié',
+    doneBody: 'Toutes vos sessions ont été fermées. Connectez-vous avec votre nouveau mot de passe.',
+};
+
+export default passwordReset;

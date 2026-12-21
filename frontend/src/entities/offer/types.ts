@@ -1,4 +1,5 @@
 // Offer entity types
+import type { ApplicationStatus } from '@/entities/application/types';
 
 export type OfferType = 'PFA' | 'PFE' | 'Intership' | 'Job';
 
@@ -21,7 +22,7 @@ export interface Candidacy {
   studentId?: string;
   body: string;
   documents?: string[];
-  status?: 'pending' | 'accepted' | 'rejected';
+  status?: ApplicationStatus;
   createdAt?: string;
   studentSnapshot?: {
     firstname?: string;

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { ErrorState } from '@/shared/ui/PageState';
+import { statusColor } from '@/entities/application/colors';
 import {
     BarChart,
     Bar,
@@ -27,12 +28,6 @@ const COLORS = [
     '#14304D', '#C99A3B', '#6A7686', '#8DA5C2',
     '#3E6189', '#DFBA66', '#C3CAD3', '#26354A',
 ];
-
-const STATUS_COLORS: Record<string, string> = {
-    pending: '#BF7716',
-    accepted: '#1E7B4F',
-    rejected: '#B42318',
-};
 
 function formatMonth(dateStr: string) {
     const d = new Date(dateStr);
@@ -118,9 +113,9 @@ export function DashboardPage() {
 
     const statusData =
         trends?.statusBreakdown.map((s) => ({
-            name: s.status.charAt(0).toUpperCase() + s.status.slice(1),
+            name: t(`pipeline.stages.${s.status}`, { defaultValue: s.status }),
             value: s.count,
-            color: STATUS_COLORS[s.status] || '#8D97A5',
+            color: statusColor(s.status),
         })) ?? [];
 
     const typeData =

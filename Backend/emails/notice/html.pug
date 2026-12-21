@@ -1,0 +1,38 @@
+doctype html
+html
+  head
+    meta(http-equiv='Content-Type' content='text/html; charset=UTF-8')
+    meta(name='viewport' content='width=device-width, initial-scale=1.0')
+    title= subject
+  body(style='margin:0; padding:0; background-color:#F5F7F9; font-family:"IBM Plex Sans","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; color:#3D4B5C;')
+    table(width='100%' cellpadding='0' cellspacing='0' border='0' bgcolor='#F5F7F9')
+      tr
+        td(align='center' style='padding:32px 16px;')
+          table(width='560' cellpadding='0' cellspacing='0' border='0' style='width:100%; max-width:560px; background-color:#FFFFFF; border:1px solid #DCE1E7; border-radius:8px;')
+            tr
+              td(style='background-color:#0D2136; border-radius:7px 7px 0 0; padding:18px 32px; color:#FFFFFF; font-size:16px; font-weight:600;') ENIT Connect
+            tr
+              td(style='padding:32px 32px 8px;')
+                h1(style='margin:0 0 16px; color:#14304D; font-size:22px; line-height:1.3; font-weight:600;')= heading
+                each paragraph in paragraphs
+                  p(style='margin:0 0 16px; font-size:16px; line-height:1.55;')= paragraph
+                if code
+                  p(style='margin:8px 0 24px; padding:18px 0; background-color:#F5F7F9; border:1px solid #DCE1E7; border-radius:6px; text-align:center; color:#14304D; font-size:30px; font-weight:600; letter-spacing:8px;')= code
+                if quote
+                  p(style='margin:0 0 20px; padding:2px 0 2px 16px; border-left:3px solid #C99A3B; font-size:16px; line-height:1.55; color:#14304D; white-space:pre-line;')= quote
+                if details.length
+                  table(cellpadding='0' cellspacing='0' border='0' width='100%' style='margin:0 0 20px; border-top:1px solid #DCE1E7;')
+                    each row in details
+                      tr
+                        td(style='padding:10px 16px 10px 0; border-bottom:1px solid #DCE1E7; font-size:14px; color:#6A7686; vertical-align:top; white-space:nowrap;')= row.label
+                        td(style='padding:10px 0; border-bottom:1px solid #DCE1E7; font-size:15px; color:#14304D; word-break:break-word;')= row.value
+                if action
+                  table(cellpadding='0' cellspacing='0' border='0' style='margin:4px 0 24px;')
+                    tr
+                      td(style='background-color:#14304D; border-radius:6px;')
+                        a(href=action.url style='display:inline-block; padding:12px 20px; color:#FFFFFF; font-size:15px; font-weight:600; text-decoration:none;')= action.label
+            tr
+              td(style='padding:16px 32px 24px; border-top:1px solid #DCE1E7; font-size:13px; line-height:1.5; color:#6A7686;')
+                if footer
+                  p(style='margin:0 0 8px;')= footer
+                p(style='margin:0;') ENIT Connect, École Nationale d'Ingénieurs de Tunis

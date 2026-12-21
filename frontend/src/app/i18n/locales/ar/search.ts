@@ -86,6 +86,9 @@ const search = {
     nameSearch: "سمِّ هذا البحث…",
     cancel: "إلغاء",
     deleteSavedSearch: "حذف البحث المحفوظ \"{{name}}\"",
+    accountType: "نوع حساب {{name}}",
+    typeChanged: { Alumni: "أصبح حساب {{name}} حساب خريج.", Student: "أصبح حساب {{name}} حساب طالب." },
+    typeFailed: "لم يتغير نوع الحساب.",
 };
 
 export default search;

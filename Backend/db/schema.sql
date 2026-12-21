@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS admins (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   email TEXT NOT NULL,
   password TEXT NOT NULL,
+  password_changed_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ,
   updated_at TIMESTAMPTZ,
   extra JSONB NOT NULL DEFAULT '{}'::jsonb
@@ -16,6 +17,7 @@ CREATE TABLE IF NOT EXISTS students (
   lastname TEXT NOT NULL,
   email TEXT NOT NULL,
   password TEXT NOT NULL,
+  password_changed_at TIMESTAMPTZ,
   status TEXT NOT NULL DEFAULT 'Pending',
   confirmation_code TEXT,
   verification_expires_at TIMESTAMPTZ,
@@ -106,6 +108,7 @@ CREATE TABLE IF NOT EXISTS companies (
   name TEXT NOT NULL,
   email TEXT NOT NULL,
   password TEXT NOT NULL,
+  password_changed_at TIMESTAMPTZ,
   website TEXT NOT NULL,
   address TEXT NOT NULL,
   city TEXT NOT NULL,
@@ -167,6 +170,7 @@ CREATE TABLE IF NOT EXISTS offer_candidacies (
   body TEXT,
   status TEXT,
   created_at TIMESTAMPTZ,
+  updated_at TIMESTAMPTZ,
   documents JSONB NOT NULL DEFAULT '[]'::jsonb,
   extra JSONB NOT NULL DEFAULT '{}'::jsonb
 );
@@ -615,3 +619,98 @@ CREATE TABLE IF NOT EXISTS saved_searches (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS saved_searches_user_idx ON saved_searches (user_id, user_type);
+
+-- --------------------------------------------
+-- Password reset
+-- --------------------------------------------
+-- One row per code sent. Only the newest unused row of an account is valid.
+CREATE TABLE IF NOT EXISTS password_resets (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_type TEXT NOT NULL,
+  user_id UUID NOT NULL,
+  code_hash TEXT NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  expires_at TIMESTAMPTZ NOT NULL,
+  used_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS password_resets_user_idx ON password_resets (user_type, user_id, created_at DESC);
+
+-- --------------------------------------------
+-- Application tracking
+-- --------------------------------------------
+-- offer_candidacies.status: pending, reviewing, shortlisted, interview, accepted, rejected, withdrawn
+-- Append-only history. "status" is the stage the application is in after the event.
+CREATE TABLE IF NOT EXISTS candidacy_events (
+  id BIGSERIAL PRIMARY KEY,
+  candidacy_id UUID NOT NULL REFERENCES offer_candidacies (id) ON DELETE CASCADE,
+  type TEXT NOT NULL,
+  status TEXT NOT NULL,
+  actor_type TEXT NOT NULL,
+  message TEXT,
+  extra JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS candidacy_events_candidacy_idx ON candidacy_events (candidacy_id, id);
+
+-- slots: JSON array of ISO timestamps offered by the company.
+CREATE TABLE IF NOT EXISTS candidacy_interviews (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  candidacy_id UUID NOT NULL REFERENCES offer_candidacies (id) ON DELETE CASCADE,
+  status TEXT NOT NULL DEFAULT 'proposed',
+  mode TEXT NOT NULL,
+  location TEXT,
+  note TEXT,
+  duration_minutes INTEGER NOT NULL DEFAULT 45,
+  slots JSONB NOT NULL DEFAULT '[]'::jsonb,
+  chosen_slot TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  responded_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS candidacy_interviews_candidacy_idx ON candidacy_interviews (candidacy_id, created_at);
+-- At most one live interview per application.
+CREATE UNIQUE INDEX IF NOT EXISTS candidacy_interviews_open_idx ON candidacy_interviews (candidacy_id)
+  WHERE status IN ('proposed', 'confirmed');
+
+-- --------------------------------------------
+-- Alumni mentoring
+-- --------------------------------------------
+CREATE TABLE IF NOT EXISTS mentor_profiles (
+  student_id UUID PRIMARY KEY REFERENCES students (id) ON DELETE CASCADE,
+  headline TEXT NOT NULL,
+  bio TEXT,
+  topics JSONB NOT NULL DEFAULT '[]'::jsonb,
+  languages JSONB NOT NULL DEFAULT '[]'::jsonb,
+  capacity INTEGER NOT NULL DEFAULT 3,
+  accepting BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- status: pending, active, declined, cancelled, ended
+CREATE TABLE IF NOT EXISTS mentorships (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  mentor_id UUID NOT NULL REFERENCES students (id) ON DELETE CASCADE,
+  mentee_id UUID NOT NULL REFERENCES students (id) ON DELETE CASCADE,
+  topic TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  responded_at TIMESTAMPTZ,
+  closed_at TIMESTAMPTZ,
+  mentor_read_at TIMESTAMPTZ,
+  mentee_read_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS mentorships_mentor_idx ON mentorships (mentor_id, status);
+CREATE INDEX IF NOT EXISTS mentorships_mentee_idx ON mentorships (mentee_id, status);
+-- One live conversation per pair.
+CREATE UNIQUE INDEX IF NOT EXISTS mentorships_open_pair_idx ON mentorships (mentor_id, mentee_id)
+  WHERE status IN ('pending', 'active');
+
+CREATE TABLE IF NOT EXISTS mentorship_messages (
+  id BIGSERIAL PRIMARY KEY,
+  mentorship_id UUID NOT NULL REFERENCES mentorships (id) ON DELETE CASCADE,
+  sender_id UUID NOT NULL,
+  body TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS mentorship_messages_thread_idx ON mentorship_messages (mentorship_id, id);

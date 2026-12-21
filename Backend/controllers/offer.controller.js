@@ -1,9 +1,9 @@
 const { serverError } = require("../utils/http");
 const { broadcastInBackground } = require("../helpers/broadcast-notify");
+const { notify } = require("../helpers/notices");
 const {
   offerRepository,
   companyRepository,
-  notificationRepository,
   offerViewRepository,
 } = require("../repositories");
 const { isUuid, pickAllowed } = require("../utils/validation");
@@ -155,63 +155,6 @@ exports.getCandidacies = async (req, res) => {
   }
 };
 
-exports.updateCandidacyStatus = async (req, res) => {
-  const { offerId } = req.params;
-  const { status, candidacyId, candidacyIndex } = req.body;
-
-  if (!offerId || !isUuid(offerId)) {
-    return res.status(400).send({ message: "Invalid offer id." });
-  }
-  if (!status || !["pending", "accepted", "rejected"].includes(status)) {
-    return res.status(400).send({ message: "Invalid status." });
-  }
-
-  try {
-    const offer = await offerRepository.findById(offerId);
-    if (!offer) {
-      return res.status(404).send({ message: "Offer not found." });
-    }
-    if (String(offer.company_id) !== String(req.id)) {
-      return res.status(403).send({ message: "Unauthorized offer access." });
-    }
-
-    const candidacies = await offerRepository.listCandidacies(offerId);
-    if (!candidacies.length) {
-      return res.status(404).send({ message: "No candidacies found." });
-    }
-
-    let candidacy = null;
-    if (candidacyId && isUuid(candidacyId)) {
-      candidacy = candidacies.find((entry) => entry.id === candidacyId);
-    } else if (
-      Number.isInteger(candidacyIndex) &&
-      candidacyIndex >= 0 &&
-      candidacyIndex < candidacies.length
-    ) {
-      candidacy = candidacies[candidacyIndex];
-    }
-
-    if (!candidacy) {
-      return res.status(404).send({ message: "Candidacy not found." });
-    }
-
-    const updated = await offerRepository.updateCandidacyStatus(candidacy.id, status);
-    if (updated?.student_id) {
-      await notificationRepository.createNotification({
-        recipientType: "student",
-        recipientId: updated.student_id,
-        title: "Application Update",
-        message: `Your application for \"${offer.title}\" was ${status}.`,
-        type: status === "accepted" ? "success" : status === "rejected" ? "warning" : "info",
-      });
-    }
-
-    return res.status(200).send({ message: "Candidacy updated." });
-  } catch (err) {
-    return serverError(res, err);
-  }
-};
-
 exports.getOfferById = async (req, res) => {
   try {
     if (!isUuid(req.params.id)) {
@@ -284,9 +227,26 @@ exports.deleteOffre = async (req, res) => {
     if (String(existing.company_id) !== String(req.id)) {
       return res.status(403).send({ message: "Unauthorized offer access." });
     }
+    const candidacies = await offerRepository.listCandidacies(offerId);
     const deleted = await offerRepository.deleteOffer(offerId);
     if (!deleted) {
       return res.status(404).send({ message: "Offer not found." });
+    }
+    // Deleting the offer deletes its applications, so people still in the running must be told.
+    const company = await companyRepository.findById(req.id);
+    for (const { student_id: studentId, status } of candidacies) {
+      if (!studentId || ["rejected", "withdrawn"].includes(status)) continue;
+      // eslint-disable-next-line no-await-in-loop
+      await notify({
+        recipientType: "student",
+        recipientId: studentId,
+        key: "offerRemoved",
+        params: { offer: existing.title, company: company?.name || "The company" },
+        title: "Offer removed",
+        message: `${company?.name || "The company"} removed the offer "${existing.title}", so your application is closed.`,
+        type: "warning",
+        link: "/user/offers",
+      });
     }
     return res.status(200).send({ message: "Offer deleted" });
   } catch (error) {

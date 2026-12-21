@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { PasswordInput } from '@/shared/ui/PasswordInput';
+import { accountTypeForPromotion } from '@/entities/student/accountType';
+import { PasswordField } from '@/shared/ui/PasswordField';
 import httpClient from '@/shared/api/httpClient';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/Button';
@@ -37,46 +38,6 @@ function getErrorMessage(err: unknown, fallback: string) {
 const selectClass =
   'h-10 w-full rounded-md border border-neutral-400 bg-surface px-3 text-ink hover:border-neutral-500 focus:outline-none focus-visible:outline-none focus-visible:shadow-none focus:border-ink focus:ring-2 focus:ring-gold/40';
 
-function PasswordField({
-  id,
-  label,
-  hint,
-  error,
-  registration,
-}: {
-  id: string;
-  label: string;
-  hint: string;
-  error?: string;
-  registration: React.InputHTMLAttributes<HTMLInputElement> & { ref: React.Ref<HTMLInputElement> };
-}) {
-  const describedBy = error ? `${id}-error` : `${id}-hint`;
-  return (
-    <div>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-ink">
-        {label}
-      </label>
-      <PasswordInput
-        id={id}
-        autoComplete="new-password"
-        aria-invalid={error ? 'true' : 'false'}
-        aria-describedby={describedBy}
-        className={cn(
-          'h-10 w-full rounded-md border bg-surface ps-3 text-ink',
-          'focus:outline-none focus-visible:outline-none focus-visible:shadow-none focus:border-ink focus:ring-2 focus:ring-gold/40',
-          error ? 'border-danger-600' : 'border-neutral-400 hover:border-neutral-500'
-        )}
-        {...registration}
-      />
-      {error ? (
-        <p id={`${id}-error`} className="mt-1.5 text-sm text-danger-600">{error}</p>
-      ) : (
-        <p id={`${id}-hint`} className="mt-1.5 text-sm text-muted-foreground">{hint}</p>
-      )}
-    </div>
-  );
-}
-
 export function RegisterPage() {
   const { t } = useTranslation();
   const [searchParams] = useSearchParams();
@@ -101,7 +62,7 @@ export function RegisterPage() {
         email: z.string().trim().email(t('registerPage.v.email')),
         password: passwordSchema,
         class: z.string().optional(),
-        promotion: z.string().optional(),
+        promotion: z.string().min(1, required),
       }),
       companySchema: z.object({
         name: z.string().trim().min(1, required),
@@ -126,7 +87,10 @@ export function RegisterPage() {
   const ce = companyForm.formState.errors;
 
   const currentYear = new Date().getFullYear();
-  const years = Array.from({ length: currentYear - 2000 + 5 }, (_, i) => (2000 + i).toString());
+  // Most people registering are students, so recent years come first.
+  const years = Array.from({ length: currentYear + 4 - 1970 }, (_, i) => String(currentYear + 3 - i));
+  const promotion = useWatch({ control: studentForm.control, name: 'promotion' });
+  const accountType = promotion ? accountTypeForPromotion(promotion) : null;
 
   const submit = async (url: string, payload: Record<string, unknown>, email: string) => {
     setIsLoading(true);
@@ -143,7 +107,7 @@ export function RegisterPage() {
   };
 
   const onSubmitStudent = (data: StudentFormData) =>
-    submit('/api/student/signup', { ...data, type: 'Student' }, data.email);
+    submit('/api/student/signup', { ...data }, data.email);
   const onSubmitCompany = (data: CompanyFormData) => submit('/api/company/signup', data, data.email);
 
   if (success) {
@@ -245,13 +209,30 @@ export function RegisterPage() {
             </div>
             <div>
               <label htmlFor="reg-promotion" className="mb-1.5 block text-sm font-medium text-ink">{t('registerPage.promotion')}</label>
-              <select id="reg-promotion" className={selectClass} {...studentForm.register('promotion')}>
+              <select
+                id="reg-promotion"
+                className={cn(selectClass, se.promotion && 'border-danger-600')}
+                aria-invalid={se.promotion ? 'true' : undefined}
+                aria-describedby="reg-promotion-note"
+                {...studentForm.register('promotion')}
+              >
                 <option value="">{t('registerPage.selectYear')}</option>
                 {years.map((y) => (
                   <option key={y} value={y}>{y}</option>
                 ))}
               </select>
             </div>
+            <p
+              id="reg-promotion-note"
+              aria-live="polite"
+              className={cn('-mt-2.5 text-sm sm:col-span-2', se.promotion ? 'text-danger-600' : 'text-muted-foreground')}
+            >
+              {se.promotion
+                ? t('registerPage.promotionRequired')
+                : accountType
+                  ? t(`registerPage.registersAs.${accountType}`, { year: promotion })
+                  : t('registerPage.promotionHint')}
+            </p>
           </div>
           <Button type="submit" size="lg" className="w-full" isLoading={isLoading}>
             {t('registerPage.createStudentAccount')}

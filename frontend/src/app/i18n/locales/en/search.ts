@@ -86,6 +86,9 @@ const search = {
     nameSearch: "Give this search a name...",
     cancel: "Cancel",
     deleteSavedSearch: "Delete saved search \"{{name}}\"",
+    accountType: "Account type of {{name}}",
+    typeChanged: { Alumni: "{{name}} is now an alum.", Student: "{{name}} is now a student." },
+    typeFailed: "The account type wasn't changed.",
 };
 
 export default search;

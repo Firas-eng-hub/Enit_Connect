@@ -9,8 +9,11 @@ const fs = require("fs");
 const path = require("path");
 const { UPLOADS_DIR } = require("../config/uploads.config");
 const sharp = require("sharp");
+const { accountTypeForPromotion } = require("../utils/account-type");
+const applicationNotices = require("../helpers/application-notices");
 const {
   studentRepository,
+  applicationRepository,
   documentRepository,
   offerRepository,
   postRepository,
@@ -80,77 +83,38 @@ const mapStudentDirectoryRow = (row) => ({
 
 exports.apply = async (req, res) => {
   try {
-    if (!isUuid(req.id)) {
-      return res.status(401).send({ message: "Unauthorized!" });
-    }
-    if (!isUuid(req.params.id)) {
-      return res.status(400).send({ message: "Invalid offer id." });
-    }
-
     const offer = await offerRepository.findById(req.params.id);
     if (!offer) {
       return res.status(404).send({ message: "Offer not found!" });
     }
 
-    const existingCandidacies = await offerRepository.listCandidacies(offer.id);
-    const studentDetails = await studentRepository.findById(req.id);
-    const studentName = studentDetails
-      ? `${studentDetails.firstname} ${studentDetails.lastname}`
-      : "A student";
-
-    await offerRepository.createCandidacy({
+    // The snapshot keeps the application readable for the company if the account is deleted.
+    const student = await studentRepository.findById(req.id);
+    const { firstname, lastname, email, class: className, promotion, picture, type } = student;
+    const application = await applicationRepository.apply({
       offerId: offer.id,
-      sourceIndex: existingCandidacies.length,
       studentId: req.id,
       body: req.body.body,
-      documents: req.body.documents || [],
-      status: "pending",
-      createdAt: new Date(),
-      extra: studentDetails
-        ? {
-            studentSnapshot: {
-              firstname: studentDetails.firstname,
-              lastname: studentDetails.lastname,
-              email: studentDetails.email,
-              class: studentDetails.class,
-              promotion: studentDetails.promotion,
-              picture: studentDetails.picture,
-              type: studentDetails.type,
-            },
-          }
-        : {},
-    });
-
-    const notifications = [
-      {
-        recipientType: "student",
-        recipientId: req.id,
-        title: "Application Submitted",
-        message: `Your application for "${offer.title}" has been sent.`,
-        type: "success",
+      documents: req.body.documents,
+      extra: {
+        studentSnapshot: { firstname, lastname, email, class: className, promotion, picture, type },
       },
-    ];
-
-    if (offer.company_id) {
-      notifications.push({
-        recipientType: "company",
-        recipientId: offer.company_id,
-        title: "New Application",
-        message: `${studentName} applied for "${offer.title}".`,
-        type: "info",
+    });
+    if (application.duplicate) {
+      return res.status(409).send({
+        message: "You already applied to this offer.",
+        code: "duplicate",
+        applicationId: application.id,
       });
     }
 
-    try {
-      await notificationRepository.createMany(notifications);
-    } catch (notifyError) {
-      console.warn("Apply notifications failed:", notifyError.message || notifyError);
-    }
-
-    res.status(200).send({ message: "Application submitted successfully!" });
+    await applicationNotices.applied(application.id);
+    return res.status(200).send({
+      message: "Application submitted successfully!",
+      applicationId: application.id,
+    });
   } catch (err) {
-    console.error("Apply error:", err);
-    serverError(res, err, "Error applying to offer.");
+    return serverError(res, err, "Error applying to offer.");
   }
 };
 
@@ -1228,7 +1192,7 @@ exports.signup = async (req, res) => {
       city: req.body.city,
       address: req.body.address,
       phone: req.body.phone,
-      type: req.body.type,
+      type: accountTypeForPromotion(req.body.promotion),
       workAt: req.body.workAt,
       class: req.body.class,
       promotion: req.body.promotion,
@@ -1313,6 +1277,7 @@ exports.signin = async (req, res) => {
       id: student.id,
       email: student.email,
       name: `${student.firstname} ${student.lastname}`,
+      accountType: student.type,
       userType: "student",
     });
   } catch (err) {

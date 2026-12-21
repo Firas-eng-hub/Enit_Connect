@@ -31,6 +31,10 @@ import dashboard from './dashboard';
 import studentMap from './studentMap';
 import languageSwitcher from './languageSwitcher';
 import landing from './landing';
+import applications from './applications';
+import pipeline from './pipeline';
+import mentoring from './mentoring';
+import passwordReset from './passwordReset';
 
 const fr = {
     common,
@@ -64,6 +68,10 @@ const fr = {
     studentMap,
     languageSwitcher,
     landing,
+    applications,
+    pipeline,
+    mentoring,
+    passwordReset,
 };
 
 export default fr;

@@ -7,11 +7,21 @@
 - ✅ Bcrypt password hashing (10 rounds)
 - ✅ Role-based access control (Student, Company, Admin)
 - ✅ Token verification middleware on protected routes
+- ✅ Password reset by emailed 6-digit code (`Backend/controllers/password.controller.js`):
+      stored as an HMAC keyed by the server secret, valid once and for a few minutes,
+      5 guesses per code (counted before comparing), one code per minute and 10 per day per account.
+      Asking for a code gives the same answer whether or not the account exists
+- ✅ Changing a password ends every session: refresh tokens are deleted, and access tokens
+      issued before the change are refused (`password_changed_at`)
+- ✅ Applications and mentoring conversations are readable only by their two parties;
+      anyone else gets a 404
 
 ### 2. Rate Limiting
 - ✅ General API rate limit: 100 requests per 15 minutes per IP
 - ✅ Authentication endpoints: 5 attempts per 15 minutes
 - ✅ Admin authentication: 3 attempts per 15 minutes (stricter)
+- ✅ Password reset: 5 code requests and 10 code entries per account and IP per 15 minutes
+- ✅ Mentoring: 10 requests per hour and 60 messages per 15 minutes per person
 
 ### 3. Input Validation & Sanitization
 - ✅ SQL injection protection: all queries are parameterized (`pg` bound params);
@@ -141,4 +151,4 @@ Please include:
 
 ---
 
-**Last Updated:** September 20, 2026
+**Last Updated:** December 21, 2026

@@ -2,13 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import httpClient from '@/shared/api/httpClient';
 import type { Offer } from '@/entities/offer/types';
-import { OfferCard, ApplyModal, useOfferTypeLabel } from '@/features/offers/components';
+import { OfferCard, ApplyModal, useAppliedOffers, useOfferTypeLabel } from '@/features/offers/components';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { ErrorState } from '@/shared/ui/PageState';
 import { cn } from '@/shared/lib/utils';
 
 interface CompanyInfo {
-  _id: string;
+  id: string;
   name: string;
   logo?: string;
   sector?: string;
@@ -23,6 +23,7 @@ export function BrowseOffersPage() {
   const [companiesInfo, setCompaniesInfo] = useState<CompanyInfo[]>([]);
   const [loading, setLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
+  const applied = useAppliedOffers();
   const [selectedOffer, setSelectedOffer] = useState<Offer | null>(null);
   const [filter, setFilter] = useState<string>('all');
 
@@ -55,11 +56,7 @@ export function BrowseOffersPage() {
     fetchOffers();
   }, [fetchOffers]);
 
-  const handleApply = async (offerId: string, coverLetter: string) => {
-    await httpClient.post(`/api/student/apply/${offerId}`, { body: coverLetter });
-  };
-
-  const companyFor = (companyId: string) => companiesInfo.find((c) => c._id === companyId);
+  const companyFor = (companyId: string) => companiesInfo.find((c) => c.id === companyId);
   const filteredOffers = filter === 'all' ? offers : offers.filter((o) => o.type === filter);
 
   return (
@@ -120,6 +117,7 @@ export function BrowseOffersPage() {
                 companyName={company?.name}
                 companyLogo={company?.logo}
                 companySector={company?.sector}
+                application={applied.get(offer._id)}
                 onApply={() => setSelectedOffer(offer)}
               />
             );
@@ -131,7 +129,6 @@ export function BrowseOffersPage() {
         offer={selectedOffer}
         isOpen={!!selectedOffer}
         onClose={() => setSelectedOffer(null)}
-        onSubmit={handleApply}
       />
     </div>
   );

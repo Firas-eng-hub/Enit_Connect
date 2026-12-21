@@ -138,14 +138,6 @@ const createCandidacy = async (data) => {
   return result.rows[0];
 };
 
-const updateCandidacyStatus = async (id, status) => {
-  const result = await db.query(
-    "UPDATE offer_candidacies SET status = $1 WHERE id = $2 RETURNING *",
-    [status, id]
-  );
-  return result.rows[0] || null;
-};
-
 const mapCandidacyRow = (row) => {
   const extra = parseJson(row.extra, {});
   return {
@@ -250,7 +242,6 @@ module.exports = {
   listCandidaciesByOfferIds,
   createCandidacy,
   hasCandidacyForCompany,
-  updateCandidacyStatus,
   mapCandidacyRow,
   mapOfferRow,
   searchAdvanced,

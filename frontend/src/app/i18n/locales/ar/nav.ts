@@ -1,6 +1,7 @@
 const nav = {
     home: 'الرئيسية', profile: 'ملفي الشخصي', search: 'بحث',
     notifications: 'الإشعارات', settings: 'الإعدادات', mail: 'صندوق البريد',
+    applications: "ترشحاتي", mentoring: "الإرشاد",
     offers: 'استعراض العروض', companies: 'استعراض الشركات',
     candidacies: 'الترشحات', analytics: 'التحليلات',
     dashboard: 'لوحة التحكم', logout: 'تسجيل الخروج',

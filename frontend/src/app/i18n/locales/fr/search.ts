@@ -86,6 +86,9 @@ const search = {
     nameSearch: "Nommez cette recherche…",
     cancel: "Annuler",
     deleteSavedSearch: "Supprimer la recherche enregistrée « {{name}} »",
+    accountType: "Type de compte de {{name}}",
+    typeChanged: { Alumni: "{{name}} a maintenant un compte ancien élève.", Student: "{{name}} a maintenant un compte étudiant." },
+    typeFailed: "Le type de compte n'a pas été modifié.",
 };
 
 export default search;

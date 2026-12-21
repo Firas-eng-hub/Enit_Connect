@@ -8,7 +8,33 @@ const notifications = {
     newOne: 'تلقيت إشعاراً جديداً.',
     newMany: 'تلقيت {{count}} إشعارات جديدة.',
     markAsRead: 'وضع علامة مقروء',
+    markAllRead: "وضع علامة مقروء على الكل",
     clearAll: 'مسح الكل',
+    unread_two: "لديك إشعاران غير مقروءين",
+    unread_few: "لديك {{count}} إشعارات غير مقروءة",
+    unread_many: "لديك {{count}} إشعارًا غير مقروء",
+    // One entry per notification key sent by the API (Backend/helpers/*-notices.js).
+    events: {
+        applied: { title: "تم إرسال الترشح", message: "ترشحك لعرض «{{offer}}» في طريقه إلى {{company}}." },
+        newApplication: { title: "ترشح جديد", message: "وصل ترشح من {{student}} لعرض «{{offer}}»." },
+        viewed: { title: "فُتح ترشحك", message: "تقرأ {{company}} ترشحك لعرض «{{offer}}»." },
+        reviewing: { title: "قيد الدراسة", message: "تدرس {{company}} ترشحك لعرض «{{offer}}»." },
+        shortlisted: { title: "أنت في القائمة المختصرة", message: "وضعتك {{company}} في القائمة المختصرة لعرض «{{offer}}»." },
+        interview: { title: "مرحلة المقابلات", message: "نقلت {{company}} ترشحك لعرض «{{offer}}» إلى المقابلات." },
+        accepted: { title: "وصلك عرض", message: "قدّمت لك {{company}} عرضًا بخصوص «{{offer}}»." },
+        rejected: { title: "انتهى الترشح", message: "قررت {{company}} عدم متابعة ترشحك لعرض «{{offer}}»." },
+        withdrawn: { title: "سُحب ترشح", message: "سُحب ترشح {{student}} لعرض «{{offer}}»." },
+        interviewProposed: { title: "اختر موعد المقابلة", message: "تريد {{company}} مقابلتك بخصوص «{{offer}}»." },
+        interviewConfirmed: { title: "تم تأكيد المقابلة", message: "تم اختيار موعد من طرف {{student}} لعرض «{{offer}}»." },
+        interviewDeclined: { title: "مطلوب مواعيد أخرى", message: "لا تناسب المواعيد المقترحة لعرض «{{offer}}» {{student}}." },
+        interviewCancelled: { title: "أُلغيت المقابلة", message: "ألغت {{company}} المقابلة الخاصة بعرض «{{offer}}»." },
+        offerRemoved: { title: "حُذف العرض", message: "حذفت {{company}} عرض «{{offer}}»، فانتهى ترشحك." },
+        mentoringRequested: { title: "طلب نصيحة من {{name}}", message: "اقبل أو ارفض متى شئت." },
+        mentoringAccepted: { title: "{{name}} الآن مرشدك", message: "يمكنكما تبادل الرسائل الآن." },
+        mentoringDeclined: { title: "تعذّر على {{name}} إرشادك حاليًا", message: "هناك خريجون آخرون متاحون." },
+        mentoringMessage: { title: "رسالة جديدة من {{name}}", message: "اقرأها في محادثة الإرشاد." },
+        becameAlumni: { title: "أصبح حسابك حساب خريج", message: "يمكنك عرض الإرشاد على طلاب ENIT." },
+    },
 };
 
 export default notifications;

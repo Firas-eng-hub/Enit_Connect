@@ -8,6 +8,8 @@ export interface AuthUser {
   id: string;
   email: string;
   name: string;
+  /** "Student" or "Alumni", for student accounts. */
+  accountType?: string;
 }
 
 export interface AuthState {
@@ -91,13 +93,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
 
     const response = await httpClient.post(endpoints[userType], credentials);
-    const { id, email, name } = response.data;
+    const { id, email, name, accountType } = response.data;
 
     // Update state
     setState({
       isAuthenticated: true,
       userType,
-      user: { id, email, name },
+      user: { id, email, name, accountType },
       isLoading: false,
     });
 

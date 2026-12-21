@@ -206,8 +206,11 @@ export function AddUsersPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">{t('addUsers.type')}</label>
-                <input {...userForm.register('type')} className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors" placeholder={t('addUsers.student')} />
+                <label htmlFor="add-user-type" className="block text-sm font-semibold text-gray-700 mb-2">{t('addUsers.type')}</label>
+                <select id="add-user-type" {...userForm.register('type')} className="w-full px-4 py-3 border border-gray-200 rounded-xl bg-surface focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors">
+                  <option value="Student">{t('pipeline.types.Student')}</option>
+                  <option value="Alumni">{t('pipeline.types.Alumni')}</option>
+                </select>
                 {userForm.formState.errors.type && (
                   <p className="mt-1 text-sm text-red-600">{userForm.formState.errors.type.message}</p>
                 )}

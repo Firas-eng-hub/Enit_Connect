@@ -5,6 +5,7 @@ import { Search as SearchIcon, User, Building2, RefreshCw, Users, LayoutGrid, Ta
 import httpClient from '@/shared/api/httpClient';
 import type { Student } from '@/entities/student/types';
 import type { Company } from '@/entities/company/types';
+import { AccountTypeSelect } from '@/features/admin-users/AccountTypeSelect';
 
 type StudentSearchResult = Student & { resultType: 'student' };
 type CompanySearchResult = Company & { resultType: 'company' };
@@ -241,9 +242,12 @@ export function SearchPage() {
 
                       <div className="flex items-center gap-4 mt-1 text-sm text-gray-500 flex-wrap">
                         <span>{result.email}</span>
-                        <span className="capitalize">{result.resultType}</span>
+                        {result.resultType === 'student' && result.promotion && <span>{t('search.promoLabel', { value: result.promotion })}</span>}
                       </div>
                     </div>
+                    {result.resultType === 'student' && (
+                      <AccountTypeSelect studentId={result._id} name={getDisplayName(result)} type={result.type} />
+                    )}
                   </div>
                 </article>
               ))}
@@ -284,6 +288,11 @@ export function SearchPage() {
                             )}
                             {result.resultType}
                           </span>
+                          {result.resultType === 'student' && (
+                            <span className="ms-2">
+                              <AccountTypeSelect studentId={result._id} name={getDisplayName(result)} type={result.type} />
+                            </span>
+                          )}
                         </td>
                         <td className="px-4 py-3">
                           <span

@@ -1,6 +1,7 @@
 const nav = {
     home: 'Home', profile: 'My profile', search: 'Search',
     notifications: 'Notifications', settings: 'Settings', mail: 'Mailbox',
+    applications: "My applications", mentoring: "Mentoring",
     offers: 'Browse offers', companies: 'Browse companies',
     candidacies: 'Candidacies', analytics: 'Analytics',
     dashboard: 'Dashboard', logout: 'Logout',

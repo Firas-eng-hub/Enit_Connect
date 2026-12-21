@@ -15,7 +15,7 @@ const composeLimiter = rateLimit({
 
 router.get(
   "/folders/:folder",
-  authJwt.verifyToken,
+  authJwt.verifyAccount,
   validation.validate(validation.schemas.mailFolderParams, "params"),
   validation.validate(validation.schemas.mailFolderQuery, "query"),
   controller.listFolder
@@ -23,14 +23,14 @@ router.get(
 
 router.get(
   "/recipients",
-  authJwt.verifyToken,
+  authJwt.verifyAccount,
   validation.validate(validation.schemas.mailRecipientsQuery, "query"),
   controller.searchRecipients
 );
 
 router.post(
   "/compose",
-  authJwt.verifyToken,
+  authJwt.verifyAccount,
   composeLimiter,
   validation.validate(validation.schemas.mailCompose),
   controller.compose
@@ -38,7 +38,7 @@ router.post(
 
 router.post(
   "/drafts",
-  authJwt.verifyToken,
+  authJwt.verifyAccount,
   validation.validate(validation.schemas.mailDraft),
   controller.saveDraft
 );
@@ -69,14 +69,14 @@ router.delete(
 
 router.get(
   "/:itemId",
-  authJwt.verifyToken,
+  authJwt.verifyAccount,
   validation.validate(validation.schemas.mailItemParams, "params"),
   controller.getItem
 );
 
 router.patch(
   "/:itemId",
-  authJwt.verifyToken,
+  authJwt.verifyAccount,
   validation.validate(validation.schemas.mailItemParams, "params"),
   validation.validate(validation.schemas.mailPatch),
   controller.updateItem
@@ -84,7 +84,7 @@ router.patch(
 
 router.delete(
   "/:itemId",
-  authJwt.verifyToken,
+  authJwt.verifyAccount,
   validation.validate(validation.schemas.mailItemParams, "params"),
   controller.deleteItem
 );

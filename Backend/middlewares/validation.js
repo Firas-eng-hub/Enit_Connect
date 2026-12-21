@@ -3,6 +3,7 @@
 // ============================================
 
 const Joi = require('joi');
+const { buildCareerSchemas } = require('./career.schemas');
 
 // Custom error messages
 const customMessages = {
@@ -71,7 +72,8 @@ const studentSignupSchema = Joi.object({
   lastname: nameSchema.required(),
   email: emailSchema.required(),
   password: passwordSchema.required(),
-  type: Joi.string().valid('Student', 'Alumni').required(),
+  // Accepted for older clients but not used: signup derives it from the promotion (utils/account-type.js).
+  type: Joi.string().valid('Student', 'Alumni'),
   // HTML forms submit untouched optional fields as "": treat that as "not provided".
   country: Joi.string().max(100).trim().empty(''),
   city: Joi.string().max(100).trim().empty(''),
@@ -215,7 +217,7 @@ const updateStudentSchema = Joi.object({
   promotion: Joi.string().max(50).trim(),
   linkedin: Joi.string().uri().max(255).allow(''),
   aboutme: Joi.string().max(2000).trim(),
-  work_at: Joi.string().max(150).trim(),
+  workAt: Joi.string().max(150).trim().empty(''),
 }).messages(customMessages);
 
 const updateCompanySchema = Joi.object({
@@ -585,6 +587,9 @@ module.exports = {
     mailDraft: mailDraftSchema,
     mailPatch: mailPatchSchema,
     mailLock: mailLockSchema,
+
+    // Password reset, application tracking, mentoring
+    ...buildCareerSchemas({ customMessages, emailSchema, passwordSchema, uuidSchema }),
 
     // Common
     uuid: uuidSchema,

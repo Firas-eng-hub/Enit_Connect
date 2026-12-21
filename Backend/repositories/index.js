@@ -2,6 +2,8 @@ const adminRepository = require("./admin.repository");
 const studentRepository = require("./student.repository");
 const companyRepository = require("./company.repository");
 const offerRepository = require("./offer.repository");
+const applicationRepository = require("./application.repository");
+const applicationViewRepository = require("./applicationView.repository");
 const documentRepository = require("./document.repository");
 const documentAccessRepository = require("./documentAccess.repository");
 const documentShareRepository = require("./documentShare.repository");
@@ -15,6 +17,8 @@ const messageRepository = require("./message.repository");
 const mailRepository = require("./mail.repository");
 const notificationRepository = require("./notification.repository");
 const refreshTokenRepository = require("./refreshToken.repository");
+const passwordResetRepository = require("./passwordReset.repository");
+const mentoringRepository = require("./mentoring.repository");
 const statsRepository = require("./stats.repository");
 const matchingRepository = require("./matching.repository");
 const offerViewRepository = require("./offerView.repository");
@@ -28,6 +32,8 @@ module.exports = {
   studentMapRepository,
   companyRepository,
   offerRepository,
+  applicationRepository,
+  applicationViewRepository,
   documentRepository,
   documentAccessRepository,
   documentShareRepository,
@@ -41,6 +47,8 @@ module.exports = {
   mailRepository,
   notificationRepository,
   refreshTokenRepository,
+  passwordResetRepository,
+  mentoringRepository,
   statsRepository,
   matchingRepository,
   offerViewRepository,

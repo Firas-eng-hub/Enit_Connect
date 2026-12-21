@@ -1,0 +1,16 @@
+//- Plain text part: values are written unescaped on purpose, this is never rendered as HTML.
+!= heading
+!= "\n\n"
+each paragraph in paragraphs
+  != paragraph + "\n\n"
+if code
+  != code + "\n\n"
+if quote
+  != "\"" + quote + "\"\n\n"
+each row in details
+  != row.label + ": " + row.value + "\n"
+if action
+  != "\n" + action.label + ": " + action.url + "\n"
+if footer
+  != "\n" + footer + "\n"
+!= "\nENIT Connect, École Nationale d'Ingénieurs de Tunis\n"

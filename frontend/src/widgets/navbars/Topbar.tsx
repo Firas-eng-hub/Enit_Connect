@@ -152,7 +152,8 @@ export function Topbar({ onMenuClick, showMenuButton = true }: TopbarProps) {
   };
 
   const displayName = userName || user?.name || t('auth.' + (userType || 'student'));
-  const roleLabel = userType ? t(`auth.${userType}`) : '';
+  const roleLabel =
+    user?.accountType === 'Alumni' ? t('pipeline.types.Alumni') : userType ? t(`auth.${userType}`) : '';
 
   const userMenuTrigger = (
     <button

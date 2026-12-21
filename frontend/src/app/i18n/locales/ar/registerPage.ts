@@ -45,6 +45,9 @@ const registerPage = {
     termsOfService: 'شروط الخدمة',
     and: 'و',
     privacyPolicy: 'سياسة الخصوصية',
+    promotionRequired: "اختر دفعتك.",
+    promotionHint: "تُسجَّل الدفعات الثلاث الأخيرة كطلاب، والدفعات السابقة كخريجين.",
+    registersAs: { Student: "سيُسجَّل حسابك كحساب طالب.", Alumni: "دفعة {{year}}: سيُسجَّل حسابك كخريج، ويمكنك إرشاد الطلاب." },
 };
 
 export default registerPage;

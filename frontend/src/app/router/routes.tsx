@@ -50,6 +50,7 @@ const NewsPage = lazy(() => import('@/pages/visitor/NewsPage').then(m => ({ defa
 const AboutPage = lazy(() => import('@/pages/visitor/AboutPage').then(m => ({ default: m.AboutPage })));
 const LoginPage = lazy(() => import('@/pages/visitor/LoginPage').then(m => ({ default: m.LoginPage })));
 const RegisterPage = lazy(() => import('@/pages/visitor/RegisterPage').then(m => ({ default: m.RegisterPage })));
+const ForgotPasswordPage = lazy(() => import('@/pages/visitor/ForgotPasswordPage').then(m => ({ default: m.ForgotPasswordPage })));
 const VerifyPage = lazy(() => import('@/pages/visitor/VerifyPage').then(m => ({ default: m.VerifyPage })));
 
 const StudentHomePage = lazy(() => import('@/pages/student/HomePage').then(m => ({ default: m.HomePage })));
@@ -61,6 +62,8 @@ const StudentNotificationsPage = lazy(() => import('@/pages/student/Notification
 const StudentSettingsPage = lazy(() => import('@/pages/student/SettingsPage').then(m => ({ default: m.SettingsPage })));
 const BrowseOffersPage = lazy(() => import('@/pages/student/BrowseOffersPage').then(m => ({ default: m.BrowseOffersPage })));
 const StudentPublicProfilePage = lazy(() => import('@/pages/student/StudentPublicProfilePage').then(m => ({ default: m.StudentPublicProfilePage })));
+const ApplicationsPage = lazy(() => import('@/pages/student/ApplicationsPage').then(m => ({ default: m.ApplicationsPage })));
+const MentoringPage = lazy(() => import('@/pages/student/MentoringPage').then(m => ({ default: m.MentoringPage })));
 const StudentMailboxPage = lazy(() => import('@/pages/student/MailboxPage').then(m => ({ default: m.MailboxPage })));
 
 const CompanyHomePage = lazy(() => import('@/pages/company/HomePage').then(m => ({ default: m.HomePage })));
@@ -164,6 +167,14 @@ export const router = createBrowserRouter([
     ),
   },
   {
+    path: '/forgot-password',
+    element: (
+      <RequireVisitor>
+        {withSuspense(ForgotPasswordPage)}
+      </RequireVisitor>
+    ),
+  },
+  {
     path: '/verify',
     element: (
       <RequireVisitor>
@@ -184,6 +195,8 @@ export const router = createBrowserRouter([
       { index: true, element: <Navigate to="/user/home" replace /> },
       { path: 'home', element: withSuspense(StudentHomePage) },
       { path: 'offers', element: withSuspense(BrowseOffersPage) },
+      { path: 'applications', element: withSuspense(ApplicationsPage) },
+      { path: 'mentoring', element: withSuspense(MentoringPage) },
       { path: 'companies', element: withSuspense(BrowseCompaniesPage) },
       { path: 'profile', element: withSuspense(StudentProfilePage) },
       { path: 'student/:id', element: withSuspense(StudentPublicProfilePage) },

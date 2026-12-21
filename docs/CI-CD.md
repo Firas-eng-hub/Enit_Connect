@@ -32,7 +32,7 @@ CD  (.github/workflows/cd-deploy.yml)  on the self-hosted LAN runner
 
 | Job | Runs | Fails when |
 |---|---|---|
-| `backend` | `npm ci`, `npm audit --omit=dev --audit-level=high`, `npx jest --coverage --coverageThreshold='{}'` | a production dependency has a high/critical advisory, or any test fails |
+| `backend` | `npm ci`, `npm audit --omit=dev --audit-level=high`, `npx jest --coverage --coverageThreshold='{}'` with a Postgres 16 service (`TEST_DATABASE_URL`) for `tests/integration` | a production dependency has a high/critical advisory, or any test fails |
 | `frontend` | `npm ci`, audit, `npm run lint`, `npx tsc -b`, `npx vitest --run --coverage` | audit, lint error, type error, or failing test |
 | `images` | builds both Dockerfiles, scans them with Trivy (`aquasec/trivy` image, pinned version in `TRIVY_IMAGE`), pushes on main | an OS or library vulnerability rated HIGH/CRITICAL **that has a fix** is present |
 

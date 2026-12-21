@@ -170,6 +170,17 @@ const buildRepositories = () => ({
   matchingRepository: {},
   savedSearchRepository: {},
   companyStatsRepository: {},
+  applicationRepository: {},
+  applicationViewRepository: {},
+  passwordResetRepository: {
+    // Every fixture account exists and never changed its password.
+    findPasswordState: jest.fn(async (id) =>
+      [IDS.STUDENT_ID, IDS.COMPANY_ID, IDS.VICTIM_COMPANY_ID, IDS.ADMIN_ID].includes(id)
+        ? { password_changed_at: null }
+        : null
+    ),
+  },
+  mentoringRepository: { MAX_PENDING_REQUESTS: 3 },
 });
 
 module.exports = {

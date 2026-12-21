@@ -8,7 +8,30 @@ const notifications = {
     newOne: 'You received a new notification.',
     newMany: 'You received {{count}} new notifications.',
     markAsRead: 'Mark as read',
+    markAllRead: "Mark all as read",
     clearAll: 'Clear all',
+    // One entry per notification key sent by the API (Backend/helpers/*-notices.js).
+    events: {
+        applied: { title: "Application sent", message: "Your application for “{{offer}}” is on its way to {{company}}." },
+        newApplication: { title: "New application", message: "{{student}} applied for “{{offer}}”." },
+        viewed: { title: "Your application was opened", message: "{{company}} is reading your application for “{{offer}}”." },
+        reviewing: { title: "In review", message: "{{company}} is reviewing your application for “{{offer}}”." },
+        shortlisted: { title: "You're on the shortlist", message: "{{company}} shortlisted you for “{{offer}}”." },
+        interview: { title: "Interview stage", message: "{{company}} moved your application for “{{offer}}” to interviews." },
+        accepted: { title: "You got an offer", message: "{{company}} made you an offer for “{{offer}}”." },
+        rejected: { title: "Application closed", message: "{{company}} won't take your application for “{{offer}}” further." },
+        withdrawn: { title: "Application withdrawn", message: "{{student}} withdrew the application for “{{offer}}”." },
+        interviewProposed: { title: "Pick an interview time", message: "{{company}} wants to interview you for “{{offer}}”." },
+        interviewConfirmed: { title: "Interview confirmed", message: "{{student}} picked a time for “{{offer}}”." },
+        interviewDeclined: { title: "New interview times needed", message: "{{student}} can't make the interview times for “{{offer}}”." },
+        interviewCancelled: { title: "Interview cancelled", message: "{{company}} cancelled the interview for “{{offer}}”." },
+        offerRemoved: { title: "Offer removed", message: "{{company}} removed the offer “{{offer}}”, so your application is closed." },
+        mentoringRequested: { title: "{{name}} asks for your advice", message: "Accept or decline when you're ready." },
+        mentoringAccepted: { title: "{{name}} is now your mentor", message: "You can write to each other now." },
+        mentoringDeclined: { title: "{{name}} can't mentor you right now", message: "Other alumni are available." },
+        mentoringMessage: { title: "New message from {{name}}", message: "Read it in your mentoring conversation." },
+        becameAlumni: { title: "Your account is now an alumni account", message: "You can offer mentoring to ENIT students." },
+    },
 };
 
 export default notifications;

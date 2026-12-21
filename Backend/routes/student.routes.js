@@ -36,7 +36,7 @@ router.get("/map/cells", ...mapGuard, studentMap.getCells);
 router.get("/map/people", ...mapGuard, studentMap.getPeople);
 router.get("/map/stats", ...mapGuard, studentMap.getStats);
 //Search for Students by Property & Key
-router.get("/search", authJwt.verifyToken, controller.getByKey);
+router.get("/search", authJwt.verifyAccount, controller.getByKey);
 //Student Notifications
 router.get("/notifications", authJwt.verifyToken, authJwt.isStudent, notifications.getStudentNotifications);
 router.get("/notifications/unread-count", authJwt.verifyToken, authJwt.isStudent, notifications.getStudentUnreadCount);
@@ -46,9 +46,9 @@ router.delete("/notifications/:id", authJwt.verifyToken, authJwt.isStudent, noti
 //SSE Notification stream
 router.get("/notifications/subscribe", authJwt.verifyToken, authJwt.isStudent, notifications.subscribeStudent);
 //Search for Students by multiple filters
-router.get("/filter", authJwt.verifyToken, controller.getByFilters);
+router.get("/filter", authJwt.verifyAccount, controller.getByFilters);
 //Search for Students by Name using String Similarity
-router.get("/find", authJwt.verifyToken, controller.getByName);
+router.get("/find", authJwt.verifyAccount, controller.getByName);
 //Upload picture
 router.post("/upload/:id", authJwt.verifyToken, authJwt.isStudent, storage, controller.updatePicture);
 //Add folder
@@ -82,12 +82,12 @@ router.get('/documents/shared', authJwt.verifyToken, authJwt.isStudent, controll
 router.get('/document-requests', authJwt.verifyToken, authJwt.isStudent, controller.listDocumentRequests);
 router.patch('/document-requests/:id', authJwt.verifyToken, authJwt.isStudent, controller.updateDocumentRequestStatus);
 //Get compnies info
-router.post('/companiesinfo', authJwt.verifyToken, controller.companiesInfo);
+router.post('/companiesinfo', authJwt.verifyAccount, controller.companiesInfo);
 // Add Candidacy
-router.post('/apply/:id', authJwt.verifyToken, authJwt.isStudent, controller.apply);
+router.post('/apply/:id', authJwt.verifyToken, authJwt.isStudent, validation.validate(validation.schemas.uuidParam, 'params'), validation.validate(validation.schemas.apply), controller.apply);
 
 //Get Student informations by ID with UUID validation
-router.get("/:id", authJwt.verifyToken, validation.validate(validation.schemas.uuidParam, 'params'), controller.getStudentById);
+router.get("/:id", authJwt.verifyAccount, validation.validate(validation.schemas.uuidParam, 'params'), controller.getStudentById);
 //Update Student informations with validation
 router.patch("/:id", authJwt.verifyToken, authJwt.isStudent, validation.validate(validation.schemas.uuidParam, 'params'), validation.sqlInjectionCheck, validation.validate(validation.schemas.updateStudent), controller.updateStudent);
 //Delete Student from database with UUID validation

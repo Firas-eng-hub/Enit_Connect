@@ -1,6 +1,7 @@
 const nav = {
     home: 'Accueil', profile: 'Mon profil', search: 'Recherche',
     notifications: 'Notifications', settings: 'Paramètres', mail: 'Messagerie',
+    applications: "Mes candidatures", mentoring: "Mentorat",
     offers: 'Parcourir les offres', companies: 'Parcourir les entreprises',
     candidacies: 'Candidatures', analytics: 'Analytique',
     dashboard: 'Tableau de bord', logout: 'Déconnexion',

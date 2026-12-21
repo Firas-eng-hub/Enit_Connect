@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Home, User, FileText, Briefcase, Search, Mail, Building2 } from 'lucide-react';
+import { Home, User, FileText, Briefcase, Search, Mail, Building2, MessagesSquare, Route } from 'lucide-react';
 import { Topbar } from '@/widgets/navbars/Topbar';
 import { Sidebar, type SidebarSection } from '@/widgets/sidebars/Sidebar';
 
@@ -21,7 +21,9 @@ export function StudentLayout() {
       title: t('nav._career'),
       items: [
         { path: '/user/offers', label: t('nav.offers'), icon: Briefcase },
+        { path: '/user/applications', label: t('nav.applications'), icon: Route },
         { path: '/user/companies', label: t('nav.companies'), icon: Building2 },
+        { path: '/user/mentoring', label: t('nav.mentoring'), icon: MessagesSquare },
         { path: '/user/search', label: t('nav.search'), icon: Search },
         { path: '/user/documents', label: t('nav.documents'), icon: FileText },
         { path: '/user/mail', label: t('nav.mail'), icon: Mail },

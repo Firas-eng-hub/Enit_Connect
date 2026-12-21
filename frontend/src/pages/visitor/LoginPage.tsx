@@ -137,9 +137,17 @@ export function LoginPage() {
         />
 
         <div>
-          <label htmlFor="login-password" className="mb-1.5 block text-sm font-medium text-ink">
-            {t('auth.password')}
-          </label>
+          <div className="mb-1.5 flex items-baseline justify-between gap-4">
+            <label htmlFor="login-password" className="block text-sm font-medium text-ink">
+              {t('auth.password')}
+            </label>
+            <Link
+              to={`/forgot-password?type=${selectedType}`}
+              className="text-sm text-body underline underline-offset-2 hover:text-ink"
+            >
+              {t('auth.forgotPassword')}
+            </Link>
+          </div>
           <PasswordInput
             id="login-password"
             autoComplete="current-password"

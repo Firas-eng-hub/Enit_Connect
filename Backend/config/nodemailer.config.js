@@ -46,6 +46,39 @@ exports.sendConfirmationEmail = (name, email, confirmationCode) => {
     }));
 };
 
+/**
+ * Transactional notice in the shared layout (emails/notice): password resets, application
+ * updates, mentoring. Every value is escaped by Pug. Sending happens in the background.
+ */
+exports.sendNotice = ({ to, subject, heading, paragraphs = [], code, quote, details = [], action, footer, attachments }) => {
+    if (!to) return;
+    if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+        console.log('Email credentials not configured. Skipping notice email:', subject);
+        return;
+    }
+
+    runInBackground(emailsender.send({
+        template: 'notice',
+        message: {
+            from: `ENIT Connect <${process.env.EMAIL_USER}>`,
+            to,
+            attachments,
+        },
+        locals: {
+            subject,
+            heading: heading || subject,
+            paragraphs,
+            code: code || null,
+            quote: quote || null,
+            details,
+            action: action || null,
+            footer: footer || null,
+        }
+    }).catch((err) => {
+        console.error("Failed to send notice email:", err.message);
+    }));
+};
+
 exports.sendSearchEmail = (maillist, object, message) => {
     if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
         console.log('Email credentials not configured. Skipping search email.');

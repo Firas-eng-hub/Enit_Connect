@@ -20,6 +20,8 @@ const {
   refreshTokenRepository,
 } = require("../repositories");
 const { isUuid, pickAllowed } = require("../utils/validation");
+const { accountTypeForPromotion } = require("../utils/account-type");
+const { notify } = require("../helpers/notices");
 const { parseLimit, parseOffset } = require("../utils/pagination");
 
 const mapStudentRow = (row) => ({
@@ -729,6 +731,34 @@ exports.deleteCompanies = async (req, res) => {
   }
 };
 
+/** Make an account Student or Alumni by hand. Alumni can offer mentoring. */
+exports.updateStudentType = async (req, res) => {
+  try {
+    const { type } = req.body;
+    const student = await studentRepository.findById(req.params.id);
+    if (!student) {
+      return res.status(404).send({ message: "User Not found." });
+    }
+    if (student.type !== type) {
+      await studentRepository.updateStudent(student.id, { type });
+      if (type === "Alumni") {
+        await notify({
+          recipientType: "student",
+          recipientId: student.id,
+          key: "becameAlumni",
+          title: "Your account is now an alumni account",
+          message: "You can offer mentoring to ENIT students.",
+          type: "success",
+          link: "/user/mentoring?tab=mentor",
+        });
+      }
+    }
+    return res.status(200).send({ id: student.id, type });
+  } catch (err) {
+    return serverError(res, err);
+  }
+};
+
 exports.addStudents = async (req, res) => {
   const st = Array.isArray(req.body.students) ? req.body.students : [req.body];
   // No default passwords: every account must be created with an explicit one.
@@ -752,7 +782,8 @@ exports.addStudents = async (req, res) => {
         confirmationCode: confirmCode,
         verificationExpiresAt,
         verificationAttempts: 0,
-        type: item.type,
+        promotion: item.promotion,
+        type: ["Student", "Alumni"].includes(item.type) ? item.type : accountTypeForPromotion(item.promotion),
         status: "Pending",
       });
       nodemailer.sendConfirmationEmail(

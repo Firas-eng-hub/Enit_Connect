@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import httpClient from '@/shared/api/httpClient';
 import type { Offer } from '@/entities/offer/types';
 import { useOfferTypeLabel } from '@/features/offers/components';
-import { formatDate } from '@/shared/lib/utils';
+import { cn, formatDate } from '@/shared/lib/utils';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { Badge } from '@/shared/ui/Badge';
 import { ErrorState } from '@/shared/ui/PageState';
@@ -42,7 +42,8 @@ export function CandidaciesListPage() {
   }, [fetchOffers]);
 
   const totalApplications = offers.reduce((sum, offer) => sum + (offer.candidacies?.length || 0), 0);
-  const withApplicants = offers.filter((o) => (o.candidacies?.length || 0) > 0).length;
+  const unopened = (offer: Offer) => offer.candidacies?.filter((entry) => (entry.status ?? 'pending') === 'pending').length ?? 0;
+  const totalUnopened = offers.reduce((sum, offer) => sum + unopened(offer), 0);
 
   return (
     <div className="space-y-6">
@@ -52,7 +53,7 @@ export function CandidaciesListPage() {
         {[
           { label: t('candidaciesList.offers'), value: offers.length },
           { label: t('candidaciesList.applications'), value: totalApplications },
-          { label: t('candidaciesList.withApplicants'), value: withApplicants },
+          { label: t('pipeline.unopened'), value: totalUnopened },
         ].map((item) => (
           <div key={item.label} className="bg-surface px-5 py-4">
             <dt className="text-sm text-muted-foreground">{item.label}</dt>
@@ -82,23 +83,27 @@ export function CandidaciesListPage() {
             <thead>
               <tr>
                 <th scope="col">{t('home.positionTitle')}</th>
-                <th scope="col">{t('home.offerType')}</th>
-                <th scope="col">{t('candidaciesList.posted')}</th>
+                <th scope="col" className="hidden sm:table-cell">{t('home.offerType')}</th>
+                <th scope="col" className="hidden sm:table-cell">{t('candidaciesList.posted')}</th>
                 <th scope="col" className="text-end">{t('companyHome.applicants')}</th>
-                <th scope="col"><span className="sr-only">{t('companyHome.actions')}</span></th>
+                <th scope="col" className="text-end">{t('pipeline.unopened')}</th>
+                <th scope="col" className="relative hidden sm:table-cell"><span className="sr-only">{t('companyHome.actions')}</span></th>
               </tr>
             </thead>
             <tbody>
               {offers.map((offer) => (
                 <tr key={offer._id}>
                   <td>
-                    <span className="font-medium text-ink">{offer.title}</span>
+                    <Link to={`/company/candidacies/${offer._id}`} className="font-medium text-ink hover:underline">
+                      {offer.title}
+                    </Link>
                     <span className="mt-0.5 block max-w-xl text-muted-foreground line-clamp-1">{offer.content}</span>
                   </td>
-                  <td><Badge variant="primary" size="sm">{typeLabel(offer.type)}</Badge></td>
-                  <td className="whitespace-nowrap text-muted-foreground">{offer.createdAt ? formatDate(offer.createdAt) : '–'}</td>
+                  <td className="hidden sm:table-cell"><Badge variant="primary" size="sm">{typeLabel(offer.type)}</Badge></td>
+                  <td className="hidden whitespace-nowrap text-muted-foreground sm:table-cell">{offer.createdAt ? formatDate(offer.createdAt) : '–'}</td>
                   <td className="text-end tabular-nums">{offer.candidacies?.length || 0}</td>
-                  <td className="text-end">
+                  <td className={cn('text-end tabular-nums', unopened(offer) ? 'font-semibold text-ink' : 'text-muted-foreground')}>{unopened(offer)}</td>
+                  <td className="hidden text-end sm:table-cell">
                     <Link
                       to={`/company/candidacies/${offer._id}`}
                       className="inline-flex h-8 items-center whitespace-nowrap rounded-md px-3 text-sm font-medium text-ink hover:bg-canvas"

@@ -1,0 +1,25 @@
+const passwordReset = {
+    title: 'Reset your password',
+    body: "Enter your email address. We'll send you a code to choose a new password.",
+    send: 'Send the code',
+    backToSignIn: 'Back to sign in',
+    codeTitle: 'Choose a new password',
+    codeBody: 'If there is an account for this address, a 6-digit code is on its way to',
+    code: 'Code from the email',
+    codeError: 'Enter the 6-digit code from the email.',
+    invalidCode: 'This code is wrong or has expired. Check it, or send a new one.',
+    newPassword: 'New password',
+    save: 'Save new password',
+    noCode: 'No code?',
+    noCodeBody: 'Check your spam folder, and that the address and the account type are right.',
+    resend: 'Send a new code',
+    resendIn: 'Send a new code in {{seconds}} s',
+    resent: 'If the account exists, a new code is on its way.',
+    otherAddress: 'Use another address',
+    requestFailed: "The code couldn't be sent. Check your connection and try again.",
+    resetFailed: "Your password wasn't changed. Check your connection and try again.",
+    doneTitle: 'Password changed',
+    doneBody: 'You were signed out everywhere. Sign in with your new password.',
+};
+
+export default passwordReset;

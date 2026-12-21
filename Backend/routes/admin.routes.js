@@ -66,6 +66,8 @@ router.post("/student/add", authJwt.verifyToken, authJwt.isAdmin, controller.add
 router.post("/company/add", authJwt.verifyToken, authJwt.isAdmin, controller.addCompany);
 //Update Student informations with validation
 router.patch("/student/:id", authJwt.verifyToken, authJwt.isAdmin, validation.validate(validation.schemas.uuidParam, 'params'), validation.sqlInjectionCheck, validation.validate(validation.schemas.updateStudent), controller.updateStudent);
+//Set a student account to Student or Alumni
+router.patch("/student/:id/type", authJwt.verifyToken, authJwt.isAdmin, validation.validate(validation.schemas.uuidParam, 'params'), validation.validate(validation.schemas.accountTypeUpdate), controller.updateStudentType);
 //Delete Student from database with UUID validation
 router.delete("/student/:id", authJwt.verifyToken, authJwt.isAdmin, validation.validate(validation.schemas.uuidParam, 'params'), controller.deleteStudent);
 //Get Company informations by ID with UUID validation

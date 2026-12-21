@@ -10,11 +10,16 @@ export function cn(...inputs: ClassValue[]) {
 
 // Locale for date formatting follows the active UI language (set on <html lang>
 // by app/i18n). Tunisian Arabic locale keeps Latin digits.
-function displayLocale(): string {
+export function displayLocale(): string {
   const lang = typeof document !== 'undefined' ? document.documentElement.lang : '';
   if (lang === 'fr') return 'fr-FR';
   if (lang === 'ar') return 'ar-TN';
   return 'en-GB';
+}
+
+/** "3rd CS 1, class of 2027, Tunis": the parts that are known, with the comma of the active language. */
+export function joinParts(parts: (string | null | undefined | false)[]): string {
+  return parts.filter(Boolean).join(displayLocale().startsWith('ar') ? '، ' : ', ');
 }
 
 // Format date for display

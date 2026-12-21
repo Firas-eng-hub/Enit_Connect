@@ -8,7 +8,30 @@ const notifications = {
     newOne: 'Vous avez reçu une nouvelle notification.',
     newMany: 'Vous avez reçu {{count}} nouvelles notifications.',
     markAsRead: 'Marquer comme lu',
+    markAllRead: "Tout marquer comme lu",
     clearAll: 'Tout effacer',
+    // One entry per notification key sent by the API (Backend/helpers/*-notices.js).
+    events: {
+        applied: { title: "Candidature envoyée", message: "Votre candidature pour « {{offer}} » est partie chez {{company}}." },
+        newApplication: { title: "Nouvelle candidature", message: "{{student}} a postulé pour « {{offer}} »." },
+        viewed: { title: "Votre candidature a été ouverte", message: "{{company}} lit votre candidature pour « {{offer}} »." },
+        reviewing: { title: "En examen", message: "{{company}} examine votre candidature pour « {{offer}} »." },
+        shortlisted: { title: "Vous êtes en présélection", message: "{{company}} vous a présélectionné pour « {{offer}} »." },
+        interview: { title: "Étape des entretiens", message: "{{company}} a fait passer votre candidature pour « {{offer}} » aux entretiens." },
+        accepted: { title: "Vous avez une offre", message: "{{company}} vous fait une offre pour « {{offer}} »." },
+        rejected: { title: "Candidature terminée", message: "{{company}} ne donne pas suite à votre candidature pour « {{offer}} »." },
+        withdrawn: { title: "Candidature retirée", message: "{{student}} a retiré sa candidature pour « {{offer}} »." },
+        interviewProposed: { title: "Choisissez l'heure de l'entretien", message: "{{company}} veut vous rencontrer pour « {{offer}} »." },
+        interviewConfirmed: { title: "Entretien confirmé", message: "{{student}} a choisi une heure pour « {{offer}} »." },
+        interviewDeclined: { title: "D'autres horaires sont demandés", message: "{{student}} n'est pas disponible aux horaires proposés pour « {{offer}} »." },
+        interviewCancelled: { title: "Entretien annulé", message: "{{company}} a annulé l'entretien pour « {{offer}} »." },
+        offerRemoved: { title: "Offre supprimée", message: "{{company}} a supprimé l'offre « {{offer}} » : votre candidature est terminée." },
+        mentoringRequested: { title: "{{name}} vous demande conseil", message: "Acceptez ou refusez quand vous le souhaitez." },
+        mentoringAccepted: { title: "{{name}} est maintenant votre mentor", message: "Vous pouvez désormais vous écrire." },
+        mentoringDeclined: { title: "{{name}} ne peut pas vous accompagner pour le moment", message: "D'autres anciens sont disponibles." },
+        mentoringMessage: { title: "Nouveau message de {{name}}", message: "Lisez-le dans votre conversation de mentorat." },
+        becameAlumni: { title: "Votre compte est maintenant un compte ancien élève", message: "Vous pouvez proposer du mentorat aux étudiants de l'ENIT." },
+    },
 };
 
 export default notifications;

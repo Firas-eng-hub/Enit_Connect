@@ -45,6 +45,9 @@ const registerPage = {
     termsOfService: 'Terms of Service',
     and: 'and',
     privacyPolicy: 'Privacy policy',
+    promotionRequired: "Select your promotion.",
+    promotionHint: "The last three promotions register as students, earlier ones as alumni.",
+    registersAs: { Student: "You'll register as a student.", Alumni: "Promotion {{year}}: you'll register as an alum, and can mentor students." },
 };
 
 export default registerPage;

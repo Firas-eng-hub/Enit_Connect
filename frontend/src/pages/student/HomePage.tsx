@@ -7,12 +7,12 @@ import type { News } from '@/entities/news/types';
 import { isNewsVisibleTo } from '@/entities/news/lib';
 import { NewsArticleDialog, NewsCard, NewsCardSkeleton, NewsEmpty } from '@/features/news/components/NewsCard';
 import { RecommendedOffers } from '@/features/matching/components/RecommendedOffers';
-import { OfferCard, ApplyModal } from '@/features/offers/components';
+import { OfferCard, ApplyModal, useAppliedOffers } from '@/features/offers/components';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { Alert } from '@/shared/ui/Alert';
 
 interface CompanyInfo {
-  _id: string;
+  id: string;
   name: string;
   logo?: string;
   sector?: string;
@@ -26,6 +26,7 @@ export function HomePage() {
   const [companiesInfo, setCompaniesInfo] = useState<CompanyInfo[]>([]);
   const [offersLoading, setOffersLoading] = useState(true);
   const [offersError, setOffersError] = useState(false);
+  const applied = useAppliedOffers();
   const [selectedOffer, setSelectedOffer] = useState<Offer | null>(null);
   const [news, setNews] = useState<News[]>([]);
   const [newsLoading, setNewsLoading] = useState(true);
@@ -68,11 +69,7 @@ export function HomePage() {
     fetchNews();
   }, [fetchNews]);
 
-  const handleApply = async (offerId: string, coverLetter: string) => {
-    await httpClient.post(`/api/student/apply/${offerId}`, { body: coverLetter });
-  };
-
-  const companyFor = (companyId: string) => companiesInfo.find((c) => c._id === companyId);
+  const companyFor = (companyId: string) => companiesInfo.find((c) => c.id === companyId);
 
   return (
     <div className="space-y-10">
@@ -121,6 +118,7 @@ export function HomePage() {
                   companyName={company?.name}
                   companyLogo={company?.logo}
                   companySector={company?.sector}
+                  application={applied.get(offer._id)}
                   onApply={() => setSelectedOffer(offer)}
                 />
               );
@@ -158,7 +156,6 @@ export function HomePage() {
         offer={selectedOffer}
         isOpen={!!selectedOffer}
         onClose={() => setSelectedOffer(null)}
-        onSubmit={handleApply}
       />
       <NewsArticleDialog news={selectedNews} onClose={() => setSelectedNews(null)} />
     </div>

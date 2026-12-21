@@ -2,7 +2,7 @@ const jwt = require("jsonwebtoken");
 const config = require("../config/auth.config.js");
 
 const VERIFY_OPTIONS = { algorithms: ["HS256"] };
-const { adminRepository, studentRepository, companyRepository } = require("../repositories");
+const { adminRepository, studentRepository, companyRepository, passwordResetRepository } = require("../repositories");
 const { isUuid } = require("../utils/validation");
 
 // Cookie configuration for JWT tokens (env-driven for production)
@@ -68,9 +68,35 @@ exports.verifyToken = (req, res, next) => {
     }
     req.id = decoded.id;
     req.email = decoded.email;
+    req.tokenIssuedAt = decoded.iat;
     next();
   });
 };
+
+// A password change must end the sessions opened with the old password. Refresh tokens are
+// deleted at that moment; access tokens are stateless, so they are compared by issue time.
+const isIssuedBeforePasswordChange = (user, issuedAt) => {
+  if (!user?.password_changed_at || !issuedAt) return false;
+  return issuedAt < Math.floor(new Date(user.password_changed_at).getTime() / 1000);
+};
+exports.isIssuedBeforePasswordChange = isIssuedBeforePasswordChange;
+
+// The same check for routes open to every role, which no role guard protects.
+const currentSession = (req, res, next) => {
+  passwordResetRepository.findPasswordState(req.id)
+    .then((account) => {
+      if (!account || isIssuedBeforePasswordChange(account, req.tokenIssuedAt)) {
+        res.status(401).send({ message: "Unauthorized!" });
+      } else {
+        next();
+      }
+    })
+    .catch(() => {
+      res.status(500).send({ message: "Internal server error." });
+    });
+};
+/** For any signed-in account. Use verifyToken only in front of a role guard. */
+exports.verifyAccount = [exports.verifyToken, currentSession];
 
 exports.isAdmin = (req, res, next) => {
   if (!isUuid(req.id)) {
@@ -78,7 +104,7 @@ exports.isAdmin = (req, res, next) => {
   }
   adminRepository.findById(req.id)
     .then((admin) => {
-      if (!admin) {
+      if (!admin || isIssuedBeforePasswordChange(admin, req.tokenIssuedAt)) {
         res.status(401).send({ message: "Unauthorized!" });
       } else {
         req.userRole = "admin";
@@ -96,7 +122,7 @@ exports.isStudent = (req, res, next) => {
   }
   studentRepository.findById(req.id)
     .then((student) => {
-      if (!student) {
+      if (!student || isIssuedBeforePasswordChange(student, req.tokenIssuedAt)) {
         res.status(401).send({ message: "Unauthorized!" });
       } else {
         req.userRole = "student";
@@ -116,7 +142,7 @@ exports.isCompany = (req, res, next) => {
   }
   companyRepository.findById(companyId)
     .then((company) => {
-      if (!company) {
+      if (!company || isIssuedBeforePasswordChange(company, req.tokenIssuedAt)) {
         res.status(401).send({ message: "Unauthorized!" });
       } else {
         req.userRole = "company";

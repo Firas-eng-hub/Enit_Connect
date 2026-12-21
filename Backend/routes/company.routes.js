@@ -26,11 +26,11 @@ router.post("/resend-confirmation", authLimiter, validation.sqlInjectionCheck, c
 //Login Company with validation
 router.post("/login", authLimiter, validation.sqlInjectionCheck, validation.validate(validation.schemas.login), company.signin);
 //Get Companies Locations
-router.get("/location", authJwt.verifyToken, company.getCompanyLocations);
+router.get("/location", authJwt.verifyAccount, company.getCompanyLocations);
 //Search for Companies with Property and Key
-router.get("/search", authJwt.verifyToken, company.getByKey);
+router.get("/search", authJwt.verifyAccount, company.getByKey);
 //Search for Companies by Name using String Similarity
-router.get("/find", authJwt.verifyToken, company.getByName);
+router.get("/find", authJwt.verifyAccount, company.getByName);
 //Company Notifications
 router.get("/notifications", authJwt.verifyToken, authJwt.isCompany, notifications.getCompanyNotifications);
 router.get("/notifications/unread-count", authJwt.verifyToken, authJwt.isCompany, notifications.getCompanyUnreadCount);
@@ -40,7 +40,7 @@ router.delete("/notifications/:id", authJwt.verifyToken, authJwt.isCompany, noti
 //SSE Notification stream
 router.get("/notifications/subscribe", authJwt.verifyToken, authJwt.isCompany, notifications.subscribeCompany);
 //Get Company informations by ID
-router.get("/info", authJwt.verifyToken, company.getCompanyById);
+router.get("/info", authJwt.verifyAccount, company.getCompanyById);
 //Edit Company informations with validation
 router.patch("/update", authJwt.verifyToken, authJwt.isCompany, validation.sqlInjectionCheck, validation.validate(validation.schemas.updateCompany), company.updateCompany);
 //Upload logo with UUID validation
@@ -48,9 +48,9 @@ router.post("/upload/:id", authJwt.verifyToken, authJwt.isCompany, validation.va
 //Delete Company from database with UUID validation
 router.delete("/:id", authJwt.verifyToken, authJwt.isCompany, validation.validate(validation.schemas.uuidParam, 'params'), company.deleteCompany);
 //Get Company's Offers with UUID validation
-router.get("/:id/offers", authJwt.verifyToken, validation.validate(validation.schemas.uuidParam, 'params'), offer.getCompanyOffers);
+router.get("/:id/offers", authJwt.verifyAccount, validation.validate(validation.schemas.uuidParam, 'params'), offer.getCompanyOffers);
 //Get User info with UUID validation
-router.get("/user/:id", authJwt.verifyToken, validation.validate(validation.schemas.uuidParam, 'params'), company.getUserInfo);
+router.get("/user/:id", authJwt.verifyAccount, validation.validate(validation.schemas.uuidParam, 'params'), company.getUserInfo);
 //Shared documents
 router.get("/documents/shared", authJwt.verifyToken, authJwt.isCompany, company.listSharedDocuments);
 //Document requests

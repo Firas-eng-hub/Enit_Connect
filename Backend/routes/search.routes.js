@@ -5,32 +5,32 @@ const { authJwt } = require("../middlewares");
 // Advanced offer search
 router.get(
     "/offers/advanced",
-    [authJwt.verifyToken],
+    [authJwt.verifyAccount],
     controller.searchAdvanced
 );
 
 // Saved searches CRUD
 router.get(
     "/saved",
-    [authJwt.verifyToken],
+    [authJwt.verifyAccount],
     controller.listSavedSearches
 );
 
 router.post(
     "/saved",
-    [authJwt.verifyToken],
+    [authJwt.verifyAccount],
     controller.createSavedSearch
 );
 
 router.patch(
     "/saved/:id",
-    [authJwt.verifyToken],
+    [authJwt.verifyAccount],
     controller.updateSavedSearch
 );
 
 router.delete(
     "/saved/:id",
-    [authJwt.verifyToken],
+    [authJwt.verifyAccount],
     controller.deleteSavedSearch
 );
 

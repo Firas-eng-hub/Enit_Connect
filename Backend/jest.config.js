@@ -19,6 +19,7 @@ module.exports = {
     '<rootDir>/tests/unit/**/*.test.js',
     '<rootDir>/tests/data/**/*.test.js',
     '<rootDir>/tests/security/**/*.test.js',
+    '<rootDir>/tests/integration/**/*.test.js',
   ],
   testTimeout: 10000,
   verbose: true,
