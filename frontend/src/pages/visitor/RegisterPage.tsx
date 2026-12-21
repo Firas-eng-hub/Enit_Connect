@@ -26,8 +26,9 @@ const classes = [
 
 function getErrorMessage(err: unknown, fallback: string) {
   if (err && typeof err === 'object') {
-    const response = (err as { response?: { data?: { message?: string } } }).response;
-    const message = response?.data?.message;
+    const response = (err as { response?: { data?: { message?: string; errors?: { message?: string }[] } } }).response;
+    // Prefer the first field error over the generic "Validation failed".
+    const message = response?.data?.errors?.[0]?.message || response?.data?.message;
     if (typeof message === 'string' && message.trim()) return message;
   }
   return fallback;

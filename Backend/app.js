@@ -23,6 +23,7 @@ const companyStats_routes = require("./routes/companyStats.routes");
 const db = require("./db");
 const app = express();
 const path = require('path');
+const { UPLOADS_DIR } = require("./config/uploads.config");
 
 // ============================================
 // Trust Proxy (required when behind nginx/load balancer)
@@ -161,7 +162,7 @@ app.use("/uploads", (req, res, next) => {
   }
   return next();
 });
-app.use("/uploads", express.static(path.join(__dirname, "uploads"), {
+app.use("/uploads", express.static(UPLOADS_DIR, {
   dotfiles: "deny",
   index: false,
   setHeaders: (res, filePath) => {

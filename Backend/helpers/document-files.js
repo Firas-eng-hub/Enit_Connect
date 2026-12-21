@@ -11,7 +11,7 @@ const path = require("path");
 const fs = require("fs");
 const crypto = require("crypto");
 
-const UPLOADS_DIR = path.resolve(__dirname, "..", "uploads");
+const { UPLOADS_DIR } = require("../config/uploads.config");
 const LEGACY_VERSIONS_DIR = path.join(UPLOADS_DIR, "versions");
 
 const normalizeBaseUrl = (value) => String(value || "").replace(/\/+$/, "");

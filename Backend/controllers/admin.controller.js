@@ -7,6 +7,8 @@ const config = require("../config/auth.config");
 const nodemailer = require("../config/nodemailer.config");
 const location = require("../config/geocoder.config");
 const fs = require("fs");
+const path = require("path");
+const { UPLOADS_DIR } = require("../config/uploads.config");
 const {
   studentRepository,
   companyRepository,
@@ -346,7 +348,7 @@ exports.createFolder = async (req, res) => {
 exports.deleteDocument = async (req, res) => {
   if (req.body.type === "file") {
     try {
-      fs.unlinkSync(`uploads/${req.body.link.split("/").pop()}`);
+      fs.unlinkSync(path.join(UPLOADS_DIR, path.basename(req.body.link)));
     } catch (err) {
       console.error(err);
     }

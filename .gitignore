@@ -33,3 +33,5 @@ AGENTS.md
 # Local-only security notes (do not publish: public repo)
 Pen-test-Report/
 progress.md
+.vercel
+.env*

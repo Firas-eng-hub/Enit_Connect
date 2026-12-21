@@ -1,4 +1,5 @@
 const { notificationRepository } = require("../repositories");
+const { runInBackground } = require("../utils/background");
 
 /**
  * Fire-and-forget audience-wide notifications. The HTTP response must not wait
@@ -18,7 +19,7 @@ const broadcastInBackground = (audiences, payload, label) => {
         console.warn(`${label}: ${recipientType} broadcast failed:`, err.message || err);
       })
   );
-  return Promise.all(tasks).then(() => undefined);
+  return runInBackground(Promise.all(tasks).then(() => undefined));
 };
 
 module.exports = { broadcastInBackground };

@@ -1,6 +1,7 @@
 const { serverError } = require("../utils/http");
 const fs = require("fs");
 const path = require("path");
+const { UPLOADS_DIR } = require("../config/uploads.config");
 const { partnerRepository } = require("../repositories");
 
 const normalizeLogoUrl = (value) => {
@@ -25,7 +26,7 @@ const cleanupLogoFile = async (logoUrl) => {
   }
   if (references > 0) return;
 
-  const absolutePath = path.join(__dirname, "..", "uploads", filename);
+  const absolutePath = path.join(UPLOADS_DIR, filename);
   try {
     if (fs.existsSync(absolutePath)) {
       fs.unlinkSync(absolutePath);

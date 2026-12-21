@@ -1,6 +1,9 @@
 const nodemailer = require('nodemailer');
 const path = require('path');
 const Email = require('email-templates');
+// email-templates loads pug dynamically; requiring it here lets Vercel's file tracing bundle it.
+require('pug');
+const { runInBackground } = require('../utils/background');
 
 // Gmail SMTP Configuration
 const transport = nodemailer.createTransport({
@@ -26,7 +29,7 @@ exports.sendConfirmationEmail = (name, email, confirmationCode) => {
         return;
     }
 
-    emailsender.send({
+    runInBackground(emailsender.send({
         template: 'confirmation',
         message: {
             from: `TIC-ENIT <${process.env.EMAIL_USER}>`,
@@ -40,7 +43,7 @@ exports.sendConfirmationEmail = (name, email, confirmationCode) => {
         console.log("Confirmation email sent to:", email);
     }).catch((err) => {
         console.error("Failed to send confirmation email:", err.message);
-    });
+    }));
 };
 
 exports.sendSearchEmail = (maillist, object, message) => {
@@ -50,7 +53,7 @@ exports.sendSearchEmail = (maillist, object, message) => {
     }
 
     maillist.forEach(function (to) {
-        emailsender.send({
+        runInBackground(emailsender.send({
             template: 'search',
             message: {
                 from: `TIC-ENIT <${process.env.EMAIL_USER}>`,
@@ -62,7 +65,7 @@ exports.sendSearchEmail = (maillist, object, message) => {
             }
         }).catch((err) => {
             console.error("Failed to send search email to", to, ":", err.message);
-        });
+        }));
     });
 };
 

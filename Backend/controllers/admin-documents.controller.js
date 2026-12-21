@@ -3,8 +3,8 @@ const { serverError } = require("../utils/http");
 // Admin auth is enforced at the router level.
 
 const path = require("path");
+const { UPLOADS_DIR } = require("../config/uploads.config");
 const fs = require("fs");
-const archiver = require("archiver");
 const crypto = require("crypto");
 const db = require("../db");
 const { isUuid } = require("../utils/validation");
@@ -24,7 +24,7 @@ const parseTags = (value) => {
     .filter(Boolean);
 };
 
-const getUploadsDir = () => path.join(__dirname, "..", "uploads");
+const getUploadsDir = () => UPLOADS_DIR;
 
 const extractFilenameFromLink = (link) => {
   if (!link) return null;
@@ -828,7 +828,9 @@ exports.bulkDownload = async (req, res) => {
     res.setHeader("Content-Type", "application/zip");
     res.setHeader("Content-Disposition", "attachment; filename=documents.zip");
 
-    const archive = archiver("zip", { zlib: { level: 9 } });
+    // archiver >= 8 is ESM-only; Vercel's loader cannot require() ES modules.
+    const { ZipArchive } = await import("archiver");
+    const archive = new ZipArchive({ zlib: { level: 9 } });
     archive.on("error", (err) => {
       res.status(500).send({ message: "Failed to create archive." });
     });

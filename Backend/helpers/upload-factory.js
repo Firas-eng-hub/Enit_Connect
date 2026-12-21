@@ -4,7 +4,7 @@ const path = require("path");
 const multer = require("multer");
 
 // Single, absolute upload directory. Never derived from user input.
-const UPLOAD_DIR = path.resolve(__dirname, "..", "uploads");
+const { UPLOADS_DIR: UPLOAD_DIR } = require("../config/uploads.config");
 
 const IMAGE_TYPES = {
   "image/png": ".png",

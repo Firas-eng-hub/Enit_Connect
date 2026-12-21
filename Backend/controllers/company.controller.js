@@ -150,8 +150,8 @@ exports.signup = async (req, res) => {
       company.confirmation_code
     );
   } catch (err) {
-    console.error("Company signin failed:", err);
-    return res.status(500).send({ message: "Login failed. Please try again later." });
+    console.error("Company signup failed:", err);
+    return res.status(500).send({ message: "Registration failed. Please try again later." });
   }
 };
 

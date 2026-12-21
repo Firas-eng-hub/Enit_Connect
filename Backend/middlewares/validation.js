@@ -44,7 +44,8 @@ const passwordSchema = Joi.string()
 const nameSchema = Joi.string()
   .min(2)
   .max(100)
-  .pattern(/^[a-zA-Z\s\-'']+$/)
+  // Any script (accented French names, Arabic names), not just ASCII letters.
+  .pattern(/^[\p{L}\p{M}\s\-'’]+$/u)
   .trim()
   .messages({
     ...customMessages,
@@ -71,14 +72,15 @@ const studentSignupSchema = Joi.object({
   email: emailSchema.required(),
   password: passwordSchema.required(),
   type: Joi.string().valid('Student', 'Alumni').required(),
-  country: Joi.string().max(100).trim(),
-  city: Joi.string().max(100).trim(),
-  address: Joi.string().max(255).trim(),
-  phone: phoneSchema,
-  class: Joi.string().max(50).trim(),
-  promotion: Joi.string().max(50).trim(),
-  linkedin: Joi.string().uri().max(255),
-  aboutme: Joi.string().max(2000).trim(),
+  // HTML forms submit untouched optional fields as "": treat that as "not provided".
+  country: Joi.string().max(100).trim().empty(''),
+  city: Joi.string().max(100).trim().empty(''),
+  address: Joi.string().max(255).trim().empty(''),
+  phone: phoneSchema.empty(''),
+  class: Joi.string().max(50).trim().empty(''),
+  promotion: Joi.string().max(50).trim().empty(''),
+  linkedin: Joi.string().uri().max(255).empty(''),
+  aboutme: Joi.string().max(2000).trim().empty(''),
 }).messages(customMessages);
 
 const companySignupSchema = Joi.object({
@@ -90,7 +92,7 @@ const companySignupSchema = Joi.object({
   city: Joi.string().max(100).trim().required(),
   country: Joi.string().max(100).trim().required(),
   phone: phoneSchema.required(),
-  about: Joi.string().max(2000).trim(),
+  about: Joi.string().max(2000).trim().empty(''),
 }).messages(customMessages);
 
 const loginSchema = Joi.object({

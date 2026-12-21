@@ -9,6 +9,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "nodemon server.js",
+    "migrate": "node scripts/migrate.js",
     "test": "jest --detectOpenHandles",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
@@ -23,6 +24,7 @@
   "author": "DABBABI Elaid",
   "license": "ISC",
   "dependencies": {
+    "@vercel/functions": "^4.0.5",
     "archiver": "^8.0.0",
     "bcrypt": "^6.0.0",
     "body-parser": "^1.20.2",
@@ -42,6 +44,7 @@
     "node-geocoder": "^4.4.0",
     "nodemailer": "^10.5.0",
     "pg": "^8.23.1",
+    "pug": "^3.0.4",
     "sharp": "^0.35.5",
     "string-similarity": "^4.0.4"
   },

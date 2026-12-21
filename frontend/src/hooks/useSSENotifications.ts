@@ -38,7 +38,7 @@ export function useSSENotifications({
     const connectRef = useRef<() => void>(() => {});
 
     const connect = useCallback(() => {
-        if (!enabled) return;
+        if (!enabled || !config.sseEnabled) return;
 
         const url = `${config.apiUrl}/api/${role}/notifications/subscribe`;
         const es = new EventSource(url, { withCredentials: true });

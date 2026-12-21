@@ -11,6 +11,12 @@ const pool = new Pool({
   connectionTimeoutMillis: Number(process.env.PG_POOL_TIMEOUT || 2000),
 });
 
+// On Vercel, close idle connections before the function is suspended.
+if (process.env.VERCEL) {
+  const { attachDatabasePool } = require("@vercel/functions");
+  attachDatabasePool(pool);
+}
+
 pool.on("error", (err) => {
   console.error("Postgres pool error:", err);
 });

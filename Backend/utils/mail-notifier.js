@@ -1,4 +1,5 @@
 const nodemailer = require("../config/nodemailer.config");
+const { runInBackground } = require("./background");
 
 const notificationsEnabled = () =>
   String(process.env.MAIL_NOTIFICATIONS_ENABLED || "true").toLowerCase() !== "false";
@@ -46,17 +47,21 @@ const notifyNewMessage = ({ sender, recipients, subject, body }) => {
   recipients.forEach((recipient) => {
     if (recipient.emailNotificationsEnabled === false) return;
     if (!recipient.email) return;
-    setImmediate(() => {
-      sendMailboxNotification({
-        to: recipient.email,
-        recipientName: recipient.name,
-        senderName: sender.name,
-        subject,
-        preview,
-      }).catch((err) => {
-        console.error("Mailbox notification failed:", err.message || err);
-      });
-    });
+    runInBackground(
+      new Promise((resolve) => setImmediate(resolve))
+        .then(() =>
+          sendMailboxNotification({
+            to: recipient.email,
+            recipientName: recipient.name,
+            senderName: sender.name,
+            subject,
+            preview,
+          })
+        )
+        .catch((err) => {
+          console.error("Mailbox notification failed:", err.message || err);
+        })
+    );
   });
 };
 

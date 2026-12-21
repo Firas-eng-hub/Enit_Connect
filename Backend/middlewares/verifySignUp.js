@@ -23,6 +23,10 @@ exports.checkDuplicateCompany = async (req, res, next) => {
             return res.status(400).send({ message: "Failed! Company is already registered" });
         }
 
+        if (await companyRepository.findByEmail(req.body.email)) {
+            return res.status(400).send({ message: "Failed! Email is already in use!" });
+        }
+
         next();
     } catch (err) {
         console.error("[500]", req.method, req.originalUrl, err);

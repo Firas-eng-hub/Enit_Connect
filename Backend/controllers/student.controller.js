@@ -7,7 +7,7 @@ const location = require("../config/geocoder.config");
 const config = require("../config/auth.config");
 const fs = require("fs");
 const path = require("path");
-const archiver = require("archiver");
+const { UPLOADS_DIR } = require("../config/uploads.config");
 const sharp = require("sharp");
 const {
   studentRepository,
@@ -238,7 +238,7 @@ const getShareUrl = (token) => {
   return `${baseUrl}/api/documents/share/${token}`;
 };
 
-const getUploadsDir = () => path.join(__dirname, "..", "uploads");
+const getUploadsDir = () => UPLOADS_DIR;
 const getUploadsSubdir = (name) => path.join(getUploadsDir(), name);
 
 const ensureDir = (target) => {
@@ -792,7 +792,7 @@ exports.deleteDocumentById = async (req, res) => {
       try {
         const filename = getFilenameFromLink(doc.link);
         if (filename) {
-          fs.unlinkSync(path.join(__dirname, "..", "uploads", filename));
+          fs.unlinkSync(path.join(UPLOADS_DIR, filename));
         }
       } catch (err) {
         console.error(err);
@@ -802,7 +802,7 @@ exports.deleteDocumentById = async (req, res) => {
       try {
         const thumbName = getFilenameFromLink(doc.thumbnail_url);
         if (thumbName) {
-          fs.unlinkSync(path.join(__dirname, "..", "uploads", "thumbnails", thumbName));
+          fs.unlinkSync(path.join(UPLOADS_DIR, "thumbnails", thumbName));
         }
       } catch (err) {
         console.error(err);
@@ -844,7 +844,7 @@ exports.batchDeleteDocuments = async (req, res) => {
         try {
           const filename = getFilenameFromLink(doc.link);
           if (filename) {
-            fs.unlinkSync(path.join(__dirname, "..", "uploads", filename));
+            fs.unlinkSync(path.join(UPLOADS_DIR, filename));
           }
         } catch (err) {
           console.error(err);
@@ -854,7 +854,7 @@ exports.batchDeleteDocuments = async (req, res) => {
         try {
           const thumbName = getFilenameFromLink(doc.thumbnail_url);
           if (thumbName) {
-            fs.unlinkSync(path.join(__dirname, "..", "uploads", "thumbnails", thumbName));
+            fs.unlinkSync(path.join(UPLOADS_DIR, "thumbnails", thumbName));
           }
         } catch (err) {
           console.error(err);
@@ -901,7 +901,9 @@ exports.batchDownloadDocuments = async (req, res) => {
     res.setHeader("Content-Type", "application/zip");
     res.setHeader("Content-Disposition", "attachment; filename=documents.zip");
 
-    const archive = archiver("zip", { zlib: { level: 9 } });
+    // archiver >= 8 is ESM-only; Vercel's loader cannot require() ES modules.
+    const { ZipArchive } = await import("archiver");
+    const archive = new ZipArchive({ zlib: { level: 9 } });
     archive.on("error", (err) => {
       console.error("Archive error:", err);
       res.status(500).send({ message: "Failed to create archive." });
@@ -913,7 +915,7 @@ exports.batchDownloadDocuments = async (req, res) => {
       try {
         const filename = getFilenameFromLink(doc.link);
         if (!filename) return;
-        const filePath = path.join(__dirname, "..", "uploads", filename);
+        const filePath = path.join(UPLOADS_DIR, filename);
         archive.file(filePath, { name: path.basename(doc.title || filename) });
       } catch (err) {
         console.error("Add file to archive failed:", err);
@@ -1264,8 +1266,8 @@ exports.signup = async (req, res) => {
       student.confirmation_code
     );
   } catch (err) {
-    console.error("Student signin failed:", err);
-    return res.status(500).send({ message: "Login failed. Please try again later." });
+    console.error("Student signup failed:", err);
+    return res.status(500).send({ message: "Registration failed. Please try again later." });
   }
 };
 
