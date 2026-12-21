@@ -35,7 +35,9 @@ FROM nginx:alpine AS production
 
 # Pick up patched Alpine packages (Trivy gates on fixable HIGH/CRITICAL in CI),
 # then install curl for the healthcheck
-RUN apk upgrade --no-cache && apk add --no-cache curl
+# CI passes today's date so its layer cache cannot keep serving outdated packages.
+ARG APK_REFRESH=""
+RUN echo "apk refresh: $APK_REFRESH" && apk upgrade --no-cache && apk add --no-cache curl
 
 # Remove default nginx config
 RUN rm /etc/nginx/conf.d/default.conf

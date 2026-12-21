@@ -95,7 +95,9 @@ jobs:
 
       - name: Compute tags
         id: tags
-        run: echo "sha_tag=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "sha_tag=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          echo "today=$(date -u +%F)" >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-buildx-action@v3
 
@@ -109,6 +111,7 @@ jobs:
           tags: |
             ${{ env.BACKEND_IMAGE }}:${{ steps.tags.outputs.sha_tag }}
             ${{ env.BACKEND_IMAGE }}:latest
+          build-args: APK_REFRESH=${{ steps.tags.outputs.today }}
           cache-from: type=gha,scope=backend
           cache-to: type=gha,mode=max,scope=backend
 
@@ -122,6 +125,7 @@ jobs:
           tags: |
             ${{ env.FRONTEND_IMAGE }}:${{ steps.tags.outputs.sha_tag }}
             ${{ env.FRONTEND_IMAGE }}:latest
+          build-args: APK_REFRESH=${{ steps.tags.outputs.today }}
           cache-from: type=gha,scope=frontend
           cache-to: type=gha,mode=max,scope=frontend
 

@@ -48,7 +48,7 @@ CD  (.github/workflows/cd-deploy.yml)  on the self-hosted LAN runner
 
 ### Image hardening done for the scan
 
-- Both runtime stages run `apk upgrade --no-cache` so builds pick up patched Alpine packages.
+- Both runtime stages run `apk upgrade --no-cache` so builds pick up patched Alpine packages. CI passes the date as `APK_REFRESH`, so the layer cache is refreshed daily instead of reusing old packages.
 - `Backend/Dockerfile` deletes npm, npx, yarn and corepack from the production stage. The app runs with plain `node server.js`; those CLIs were the source of every backend Trivy finding.
 
 ## Dependabot (`.github/dependabot.yml`)

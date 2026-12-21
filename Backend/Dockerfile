@@ -8,7 +8,9 @@ FROM node:22-alpine AS base
 
 # Install dumb-init for proper signal handling and curl for healthcheck
 # apk upgrade: pick up patched Alpine packages (Trivy gates on fixable HIGH/CRITICAL in CI)
-RUN apk upgrade --no-cache && apk add --no-cache dumb-init curl
+# CI passes today's date so its layer cache cannot keep serving outdated packages.
+ARG APK_REFRESH=""
+RUN echo "apk refresh: $APK_REFRESH" && apk upgrade --no-cache && apk add --no-cache dumb-init curl
 
 # Create app directory
 WORKDIR /app
