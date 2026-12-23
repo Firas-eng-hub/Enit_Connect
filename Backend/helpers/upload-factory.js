@@ -19,14 +19,35 @@ const DOCUMENT_TYPES = {
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx",
 };
 
+// Programs section: documents plus what guides usually come with (spreadsheets, slides, archives).
+const GUIDE_TYPES = {
+  ...DOCUMENT_TYPES,
+  "image/gif": ".gif",
+  "application/vnd.ms-excel": ".xls",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ".xlsx",
+  "application/vnd.ms-powerpoint": ".ppt",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation": ".pptx",
+  "application/zip": ".zip",
+  "application/x-zip-compressed": ".zip",
+};
+
+const OLE2 = [[0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]];
+const ZIP = [[0x50, 0x4b, 0x03, 0x04]];
+
 // Magic-byte signatures, keyed by the extension we assign.
 const SIGNATURES = {
   ".png": [[0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]],
   ".jpg": [[0xff, 0xd8, 0xff]],
   ".webp": [[0x52, 0x49, 0x46, 0x46]], // "RIFF" (+ "WEBP" at offset 8, checked below)
   ".pdf": [[0x25, 0x50, 0x44, 0x46]], // "%PDF"
-  ".doc": [[0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]], // OLE2
-  ".docx": [[0x50, 0x4b, 0x03, 0x04]], // ZIP
+  ".gif": [[0x47, 0x49, 0x46, 0x38]], // "GIF8"
+  ".doc": OLE2,
+  ".xls": OLE2,
+  ".ppt": OLE2,
+  ".docx": ZIP,
+  ".xlsx": ZIP,
+  ".pptx": ZIP,
+  ".zip": ZIP,
 };
 
 const startsWith = (buf, sig) => sig.every((byte, i) => buf[i] === byte);
@@ -110,6 +131,7 @@ module.exports = {
   createUpload,
   IMAGE_TYPES,
   DOCUMENT_TYPES,
+  GUIDE_TYPES,
   UPLOAD_DIR,
   matchesSignature,
 };

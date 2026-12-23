@@ -25,6 +25,7 @@ const offerViewRepository = require("./offerView.repository");
 const savedSearchRepository = require("./savedSearch.repository");
 const companyStatsRepository = require("./companyStats.repository");
 const studentMapRepository = require("./studentMap.repository");
+const programRepository = require("./program.repository");
 
 module.exports = {
   adminRepository,
@@ -54,4 +55,5 @@ module.exports = {
   offerViewRepository,
   savedSearchRepository,
   companyStatsRepository,
+  programRepository,
 };

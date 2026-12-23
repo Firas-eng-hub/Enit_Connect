@@ -2,6 +2,7 @@ const nav = {
     home: 'Accueil', profile: 'Mon profil', search: 'Recherche',
     notifications: 'Notifications', settings: 'Paramètres', mail: 'Messagerie',
     applications: "Mes candidatures", mentoring: "Mentorat",
+    programs: "Programmes à l'étranger", editPrograms: 'Modifier les programmes',
     offers: 'Parcourir les offres', companies: 'Parcourir les entreprises',
     candidacies: 'Candidatures', analytics: 'Analytique',
     dashboard: 'Tableau de bord', logout: 'Déconnexion',

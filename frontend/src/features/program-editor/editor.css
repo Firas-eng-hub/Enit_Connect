@@ -1,0 +1,46 @@
+/* Writing aids. The look of the text itself lives in features/programs/rich-content.css. */
+.program-editor .ProseMirror {
+  min-height: 24rem;
+  outline: none;
+  box-shadow: none;
+}
+
+.program-editor .ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: inline-start;
+  height: 0;
+  color: rgb(var(--muted));
+  pointer-events: none;
+}
+
+.program-editor .ProseMirror-selectednode:is(img, .react-renderer) {
+  border-radius: 6px;
+  outline: 2px solid rgb(var(--gold));
+  outline-offset: 2px;
+}
+
+.program-editor .react-renderer {
+  cursor: grab;
+}
+
+.program-editor .selectedCell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgb(var(--gold) / 0.18);
+  pointer-events: none;
+}
+
+.program-editor .column-resize-handle {
+  position: absolute;
+  top: 0;
+  bottom: -1px;
+  right: -2px;
+  width: 3px;
+  background: rgb(var(--gold));
+  pointer-events: none;
+}
+
+.program-editor .resize-cursor {
+  cursor: col-resize;
+}

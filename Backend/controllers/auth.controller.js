@@ -2,6 +2,7 @@ const { serverError } = require("../utils/http");
 const jwt = require("jsonwebtoken");
 const config = require("../config/auth.config");
 const authJwt = require("../middlewares/authJwt");
+const { canEditPrograms } = require("../middlewares/programEditor");
 const {
   refreshTokenRepository,
   studentRepository,
@@ -129,7 +130,8 @@ exports.checkAuth = async (req, res) => {
           email: user.email,
           name: user.firstname ? `${user.firstname} ${user.lastname}` : user.name || 'Administrator',
           // "Student" or "Alumni", so the interface can name the account correctly.
-          ...(userType === 'student' && { accountType: user.type }),
+          // canEditPrograms only shows the editor's menu entry; the API checks every request itself.
+          ...(userType === 'student' && { accountType: user.type, canEditPrograms: canEditPrograms(user) }),
         }
       });
     });

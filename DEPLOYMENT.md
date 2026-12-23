@@ -264,6 +264,7 @@ nano /opt/enit-connect/Backend/.env
 - `JWT_SECRET`: Generate a strong secret (e.g., `openssl rand -base64 32`)
 - `DB_USER`, `DB_PASS`, `DB_HOST`, `DB_NAME`: Your MongoDB Atlas credentials
 - `EMAIL_USER`, `EMAIL_PASS`: Gmail account for sending emails (use App Password)
+- `PROGRAM_EDITOR_EMAIL`: email of the one student account that can write the programs section (empty = nobody)
 - `BASE_URL`, `APP_URL`, `FRONTEND_URL`: Your server IP or domain (e.g., `http://192.168.1.141`)
 
 ---

@@ -64,6 +64,9 @@ const BrowseOffersPage = lazy(() => import('@/pages/student/BrowseOffersPage').t
 const StudentPublicProfilePage = lazy(() => import('@/pages/student/StudentPublicProfilePage').then(m => ({ default: m.StudentPublicProfilePage })));
 const ApplicationsPage = lazy(() => import('@/pages/student/ApplicationsPage').then(m => ({ default: m.ApplicationsPage })));
 const MentoringPage = lazy(() => import('@/pages/student/MentoringPage').then(m => ({ default: m.MentoringPage })));
+const ProgramsPage = lazy(() => import('@/pages/student/ProgramsPage').then(m => ({ default: m.ProgramsPage })));
+const ProgramPage = lazy(() => import('@/pages/student/ProgramPage').then(m => ({ default: m.ProgramPage })));
+const ProgramsEditorPage = lazy(() => import('@/pages/student/ProgramsEditorPage').then(m => ({ default: m.ProgramsEditorPage })));
 const StudentMailboxPage = lazy(() => import('@/pages/student/MailboxPage').then(m => ({ default: m.MailboxPage })));
 
 const CompanyHomePage = lazy(() => import('@/pages/company/HomePage').then(m => ({ default: m.HomePage })));
@@ -197,6 +200,9 @@ export const router = createBrowserRouter([
       { path: 'offers', element: withSuspense(BrowseOffersPage) },
       { path: 'applications', element: withSuspense(ApplicationsPage) },
       { path: 'mentoring', element: withSuspense(MentoringPage) },
+      { path: 'programs', element: withSuspense(ProgramsPage) },
+      { path: 'programs/:programId/:pageId?', element: withSuspense(ProgramPage) },
+      { path: 'programs-editor', element: withSuspense(ProgramsEditorPage) },
       { path: 'companies', element: withSuspense(BrowseCompaniesPage) },
       { path: 'profile', element: withSuspense(StudentProfilePage) },
       { path: 'student/:id', element: withSuspense(StudentPublicProfilePage) },

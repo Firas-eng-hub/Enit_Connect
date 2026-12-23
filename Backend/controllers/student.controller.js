@@ -10,6 +10,7 @@ const path = require("path");
 const { UPLOADS_DIR } = require("../config/uploads.config");
 const sharp = require("sharp");
 const { accountTypeForPromotion } = require("../utils/account-type");
+const { canEditPrograms } = require("../middlewares/programEditor");
 const applicationNotices = require("../helpers/application-notices");
 const {
   studentRepository,
@@ -1278,6 +1279,7 @@ exports.signin = async (req, res) => {
       email: student.email,
       name: `${student.firstname} ${student.lastname}`,
       accountType: student.type,
+      canEditPrograms: canEditPrograms(student),
       userType: "student",
     });
   } catch (err) {

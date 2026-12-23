@@ -15,6 +15,10 @@
       issued before the change are refused (`password_changed_at`)
 - ✅ Applications and mentoring conversations are readable only by their two parties;
       anyone else gets a 404
+- ✅ The programs section can be written by one account only, set by `PROGRAM_EDITOR_EMAIL`
+      (unset = nobody). Every `/api/programs/manage` request compares it with the verified account
+      in the database, not with the token (`middlewares/programEditor.js`). Its rich text is stored
+      as JSON rebuilt from an allowlist (`utils/rich-content.js`) and rendered without HTML strings
 
 ### 2. Rate Limiting
 - ✅ General API rate limit: 100 requests per 15 minutes per IP

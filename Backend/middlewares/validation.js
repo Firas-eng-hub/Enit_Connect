@@ -4,6 +4,7 @@
 
 const Joi = require('joi');
 const { buildCareerSchemas } = require('./career.schemas');
+const { buildProgramSchemas } = require('./program.schemas');
 
 // Custom error messages
 const customMessages = {
@@ -590,6 +591,9 @@ module.exports = {
 
     // Password reset, application tracking, mentoring
     ...buildCareerSchemas({ customMessages, emailSchema, passwordSchema, uuidSchema }),
+
+    // Programs abroad
+    ...buildProgramSchemas({ uuidSchema }),
 
     // Common
     uuid: uuidSchema,

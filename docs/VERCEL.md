@@ -21,4 +21,4 @@ The database is Neon Postgres (free plan), connected through the Vercel Marketpl
 
 `DATABASE_URL`, `JWT_SECRET`, `EMAIL_USER`, `EMAIL_PASS`, `GEOAPIFY_API_KEY`, `FRONTEND_URL`/`BASE_URL`/`APP_URL`/`FILE_BASE_URL`
 (all the site URL), `COOKIE_SECURE=true`, `COOKIE_SAMESITE=lax`, `TRUST_PROXY=1`, `UPLOADS_DIR=/tmp/uploads`,
-`PG_POOL_MAX=3`, `PG_POOL_TIMEOUT=15000`.
+`PG_POOL_MAX=3`, `PG_POOL_TIMEOUT=15000`, `PROGRAM_EDITOR_EMAIL` (the student account that writes the programs section).

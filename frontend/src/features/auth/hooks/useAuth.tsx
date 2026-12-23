@@ -10,6 +10,8 @@ export interface AuthUser {
   name: string;
   /** "Student" or "Alumni", for student accounts. */
   accountType?: string;
+  /** The one student account that writes the programs section. The API checks it again. */
+  canEditPrograms?: boolean;
 }
 
 export interface AuthState {
@@ -93,13 +95,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
 
     const response = await httpClient.post(endpoints[userType], credentials);
-    const { id, email, name, accountType } = response.data;
+    const { id, email, name, accountType, canEditPrograms } = response.data;
 
     // Update state
     setState({
       isAuthenticated: true,
       userType,
-      user: { id, email, name, accountType },
+      user: { id, email, name, accountType, canEditPrograms },
       isLoading: false,
     });
 

@@ -35,6 +35,8 @@ import applications from './applications';
 import pipeline from './pipeline';
 import mentoring from './mentoring';
 import passwordReset from './passwordReset';
+import programs from './programs';
+import programEditor from './programEditor';
 
 const ar = {
     common,
@@ -72,6 +74,8 @@ const ar = {
     pipeline,
     mentoring,
     passwordReset,
+    programs,
+    programEditor,
 };
 
 export default ar;

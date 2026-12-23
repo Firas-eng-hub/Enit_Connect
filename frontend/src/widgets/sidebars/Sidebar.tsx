@@ -10,6 +10,8 @@ export interface SidebarNavItem {
   label: string;
   icon: LucideIcon;
   badge?: string | number;
+  /** Also mark the item as current on the pages below its path. */
+  matchNested?: boolean;
 }
 
 export interface SidebarSection {
@@ -90,7 +92,7 @@ export function Sidebar({ sections, isOpen, onClose, footer }: SidebarProps) {
                     <li key={item.path}>
                       <NavLink
                         to={item.path}
-                        end
+                        end={!item.matchNested}
                         onClick={onClose}
                         title={collapsed ? item.label : undefined}
                         className={({ isActive }) =>

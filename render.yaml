@@ -55,6 +55,8 @@ services:
         value: "true"
       - key: GEOCODER_API_KEY
         sync: false
+      - key: PROGRAM_EDITOR_EMAIL
+        sync: false
       - key: DOC_AV_SCAN_URL
         value: ""
 

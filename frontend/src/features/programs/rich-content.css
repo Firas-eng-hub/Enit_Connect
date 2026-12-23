@@ -1,0 +1,205 @@
+/*
+ * Text of a programs topic. Shared by the reader and the editor, so what the editor sees while
+ * writing is what students get.
+ */
+.rich-content {
+  color: rgb(var(--body));
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.rich-content > * + *,
+.rich-content .callout > * + *,
+.rich-content blockquote > * + * {
+  margin-top: 0.9em;
+}
+
+/* Each line of text follows its own language: Arabic and French can share a page. */
+.rich-content :is(p, h2, h3, h4) {
+  unicode-bidi: plaintext;
+  min-height: 1lh;
+}
+
+/* Inside lists and tables, text stays next to its bullet or column whatever its language. */
+.rich-content[dir='ltr'] :is(li, th, td) > p {
+  text-align: left;
+}
+
+.rich-content[dir='rtl'] :is(li, th, td) > p {
+  text-align: right;
+}
+
+.rich-content h2 {
+  font-size: 1.5rem;
+  line-height: 1.3;
+}
+
+.rich-content h3 {
+  font-size: 1.25rem;
+  line-height: 1.35;
+}
+
+.rich-content h4 {
+  font-size: 1.0625rem;
+  line-height: 1.45;
+}
+
+.rich-content > * + :is(h2, h3) {
+  margin-top: 1.6em;
+}
+
+.rich-content a {
+  color: #1f3f63;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.rich-content a:hover {
+  text-decoration-thickness: 2px;
+}
+
+.rich-content :is(ul, ol) {
+  padding-inline-start: 1.5rem;
+}
+
+.rich-content ul {
+  list-style: disc;
+}
+
+.rich-content ul ul {
+  list-style: circle;
+}
+
+.rich-content ol {
+  list-style: decimal;
+}
+
+.rich-content li + li,
+.rich-content li > * + * {
+  margin-top: 0.35em;
+}
+
+.rich-content li::marker {
+  color: rgb(var(--muted));
+}
+
+.rich-content blockquote {
+  padding-inline-start: 1rem;
+  border-inline-start: 2px solid rgb(var(--line));
+  font-style: italic;
+}
+
+.rich-content code {
+  border-radius: 4px;
+  background: #edf0f3;
+  padding: 0.1em 0.35em;
+  font-size: 0.9em;
+}
+
+.rich-content pre {
+  overflow-x: auto;
+  border-radius: 6px;
+  background: #edf0f3;
+  padding: 0.85rem 1rem;
+  font-size: 0.875rem;
+}
+
+.rich-content pre code {
+  background: none;
+  padding: 0;
+}
+
+.rich-content hr {
+  margin-block: 1.75em;
+  border: 0;
+  border-top: 1px solid rgb(var(--line));
+}
+
+/* Highlighted text keeps its colour on both sides when it wraps. */
+.rich-content span[style*='background'] {
+  border-radius: 3px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  padding-inline: 0.15em;
+}
+
+/* Coloured boxes */
+.rich-content .callout {
+  border: 1px solid;
+  border-radius: 6px;
+  padding: 0.85rem 1rem;
+}
+
+.rich-content .callout[data-tone='info'] {
+  border-color: #b7c7da;
+  background: #eef2f7;
+}
+
+.rich-content .callout[data-tone='success'] {
+  border-color: #abdcbf;
+  background: #eef8f2;
+}
+
+.rich-content .callout[data-tone='warning'] {
+  border-color: #f3cf8f;
+  background: #fdf6ec;
+}
+
+.rich-content .callout[data-tone='danger'] {
+  border-color: #f6c3bd;
+  background: #fdf2f1;
+}
+
+/* Pictures */
+.rich-content img {
+  display: block;
+  height: auto;
+  max-width: 100%;
+  border-radius: 6px;
+}
+
+.rich-content img[data-size='small'] {
+  width: min(100%, 16rem);
+}
+
+.rich-content img[data-size='medium'] {
+  width: min(100%, 28rem);
+}
+
+.rich-content img[data-size='full'] {
+  width: 100%;
+}
+
+.rich-content img[data-align='center'] {
+  margin-inline: auto;
+}
+
+.rich-content img[data-align='end'] {
+  margin-inline: auto 0;
+}
+
+/* Tables scroll inside their own box on small screens. */
+.rich-content .tableWrapper {
+  overflow-x: auto;
+}
+
+.rich-content table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+
+.rich-content :is(th, td) {
+  position: relative;
+  min-width: 6rem;
+  border: 1px solid rgb(var(--line));
+  padding: 0.5rem 0.75rem;
+  text-align: start;
+  vertical-align: top;
+}
+
+.rich-content th {
+  background: rgb(var(--canvas));
+  color: rgb(var(--ink));
+  font-weight: 600;
+}
