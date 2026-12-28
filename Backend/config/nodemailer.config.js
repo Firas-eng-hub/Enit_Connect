@@ -1,8 +1,6 @@
 const nodemailer = require('nodemailer');
 const path = require('path');
-const Email = require('email-templates');
-// email-templates loads pug dynamically; requiring it here lets Vercel's file tracing bundle it.
-require('pug');
+const pug = require('pug');
 const { runInBackground } = require('../utils/background');
 
 // Gmail SMTP Configuration
@@ -14,14 +12,19 @@ const transport = nodemailer.createTransport({
     }
 });
 
-const emailsender = new Email({
-    transport: transport,
-    send: true,
-    preview: false,
-    views: {
-        root: path.join(__dirname, '..', 'emails'),
-    },
-});
+const EMAILS_DIR = path.join(__dirname, '..', 'emails');
+
+// Each template folder holds subject.pug, html.pug (styles already inline) and text.pug.
+const renderTemplate = (template, locals) => {
+    const render = (part) => pug.renderFile(path.join(EMAILS_DIR, template, `${part}.pug`), { ...locals, cache: true });
+    return { subject: render('subject').trim(), html: render('html'), text: render('text') };
+};
+
+const emailsender = {
+    // async, so a template error rejects like a transport error does
+    send: async ({ template, message, locals }) =>
+        transport.sendMail({ ...message, ...renderTemplate(template, locals) }),
+};
 
 exports.sendConfirmationEmail = (name, email, confirmationCode) => {
     if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
