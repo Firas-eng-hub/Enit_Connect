@@ -273,7 +273,7 @@ frontend/src/
 | Select | ✅ Complete |
 | Checkbox | ✅ Complete |
 | Card | ✅ Complete |
-| Modal/Dialog | ✅ Complete |
+| Dialog | ✅ Complete |
 | Alert | ✅ Complete |
 | Badge | ✅ Complete |
 | Avatar | ✅ Complete |
@@ -306,7 +306,6 @@ frontend/src/
 | RequireStudent | ✅ Complete | Student-only routes |
 | RequireCompany | ✅ Complete | Company-only routes |
 | RequireAdmin | ✅ Complete | Admin-only routes |
-| RequireAuth | ✅ Complete | Generic auth check |
 
 ### Pages Implemented
 
