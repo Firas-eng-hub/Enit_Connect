@@ -9,8 +9,6 @@ const settings = {
         title: 'Notification preferences',
         email: 'Email notifications', emailDesc: 'Receive updates via email',
         emailDescCompany: 'Receive new applications via email',
-        push: 'Push notifications', pushDesc: 'Receive browser notifications',
-        pushDescCompany: 'Receive browser notifications for applications',
         autoSave: 'Notification preferences save automatically',
     },
     privacy: {

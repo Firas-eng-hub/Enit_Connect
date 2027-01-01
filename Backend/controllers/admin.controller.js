@@ -94,6 +94,14 @@ const mapBrowseUserRow = (row) => {
   };
 };
 
+const newsNotice = ({ title }) => ({
+  topic: "news",
+  title: "News from ENIT",
+  message: title,
+  extra: { key: "news", params: { title } },
+  links: { student: "/user/home", company: "/company/home" },
+});
+
 exports.getNews = async (req, res) => {
   try {
     const docs = await newsRepository.listAll();
@@ -151,7 +159,7 @@ exports.addNews = async (req, res) => {
     if (statusValue === "published") {
       broadcastInBackground(
         ["student", "company"].filter((audience) => audienceValue.includes(audience)),
-        { title: "News Published", message: `"${news.title}" is now available.`, type: "info" },
+        newsNotice(news),
         "News published"
       );
     }
@@ -195,7 +203,7 @@ exports.updateNews = async (req, res) => {
     if (!wasPublished && isPublished) {
       broadcastInBackground(
         ["student", "company"].filter((audience) => audienceValue.includes(audience)),
-        { title: "News Published", message: `"${updated.title}" is now available.`, type: "info" },
+        newsNotice(updated),
         "News published"
       );
     }

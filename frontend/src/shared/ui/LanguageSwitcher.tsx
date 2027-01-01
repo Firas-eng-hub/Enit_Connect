@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
+import { Check, ChevronDown } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
+import { Dropdown, DropdownItem } from '@/shared/ui/Dropdown';
 
 const LANGUAGES = [
     { code: 'en', label: 'English' },
@@ -10,9 +12,9 @@ const LANGUAGES = [
 export type LangCode = typeof LANGUAGES[number]['code'];
 
 interface LanguageSwitcherProps {
-    /** If true, renders as a full select-style card row (for Settings pages).
-     *  If false (default), renders as a compact inline dropdown. */
-    variant?: 'settings' | 'compact';
+    /** `settings`: all languages side by side. `menu`: text button with a menu, in the colour
+     *  around it. `compact` (default): a small select. */
+    variant?: 'settings' | 'compact' | 'menu';
     className?: string;
 }
 
@@ -55,6 +57,30 @@ export function LanguageSwitcher({ variant = 'compact', className }: LanguageSwi
                     </p>
                 )}
             </div>
+        );
+    }
+
+    if (variant === 'menu') {
+        return (
+            <Dropdown
+                trigger={
+                    <button
+                        type="button"
+                        aria-label={`${t('settings.language.language')}: ${LANGUAGES.find((lang) => lang.code === current)?.label ?? current}`}
+                        className={cn('inline-flex h-10 items-center gap-1 rounded-md px-3 text-sm font-medium', className)}
+                    >
+                        {LANGUAGES.find((lang) => lang.code === current)?.label}
+                        <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                }
+            >
+                {LANGUAGES.map((lang) => (
+                    <DropdownItem key={lang.code} onClick={() => change(lang.code)} className="justify-between text-ink">
+                        <span lang={lang.code}>{lang.label}</span>
+                        {lang.code === current && <Check className="h-4 w-4" aria-hidden="true" />}
+                    </DropdownItem>
+                ))}
+            </Dropdown>
         );
     }
 

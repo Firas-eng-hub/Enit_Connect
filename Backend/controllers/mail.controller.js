@@ -408,6 +408,9 @@ exports.compose = async (req, res) => {
           message: notificationMessage,
           type: meta.type,
           extra: {
+            key: "mail",
+            params: { name: actor.name, subject: message.subject },
+            link: `${recipient.type === "student" ? "/user" : `/${recipient.type}`}/mail`,
             category: "mail",
             autoDeleteOnRead: true,
             mailMessageId: message.id,

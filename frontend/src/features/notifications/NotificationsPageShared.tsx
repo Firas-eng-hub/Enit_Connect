@@ -8,6 +8,8 @@ import { Button } from '@/shared/ui/Button';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { PageState } from '@/shared/ui/PageState';
+import { NOTIFICATIONS_NEW_EVENT, NOTIFICATIONS_REFRESH_EVENT, type NotificationRole } from './model/events';
+import { useDevicePush } from './model/useDevicePush';
 
 interface Notification {
     id: string;
@@ -20,17 +22,12 @@ interface Notification {
     extra?: { key?: string; params?: Record<string, string>; link?: string };
 }
 
-const NOTIFICATIONS_REFRESH_EVENT = 'notifications:refresh';
-const NOTIFICATIONS_NEW_EVENT = 'notifications:new';
-
 const MARKERS = { success: 'bg-success-500', warning: 'bg-warning-500', info: 'bg-primary-400' };
 
-interface NotificationsPageProps {
-    apiBase: string; // '/api/student' | '/api/company' | '/api/admin'
-}
-
-export function NotificationsPageShared({ apiBase }: NotificationsPageProps) {
+export function NotificationsPageShared({ role }: { role: NotificationRole }) {
+    const apiBase = `/api/${role}`;
     const { t } = useTranslation();
+    const device = useDevicePush(role);
     const [notifications, setNotifications] = useState<Notification[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -77,9 +74,8 @@ export function NotificationsPageShared({ apiBase }: NotificationsPageProps) {
     };
 
     const clearAll = () => {
-        const ids = notifications.map((entry) => entry.id);
         setNotifications([]);
-        return settle(Promise.allSettled(ids.map((id) => httpClient.delete(`${apiBase}/notifications/${id}`))));
+        return settle(httpClient.delete(`${apiBase}/notifications`));
     };
 
     const unreadCount = notifications.filter((entry) => !entry.read).length;
@@ -109,6 +105,12 @@ export function NotificationsPageShared({ apiBase }: NotificationsPageProps) {
                     )
                 }
             />
+            {device.state === 'off' && (
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 py-3 sm:px-5">
+                    <p className="text-sm text-body">{device.failed ? t('common.error') : t('notifications.device.invite')}</p>
+                    <Button size="sm" onClick={device.toggle} disabled={device.busy}>{t('notifications.device.turnOn')}</Button>
+                </div>
+            )}
             <PageState
                 loading={loading}
                 error={error}

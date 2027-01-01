@@ -1,7 +1,35 @@
+const jwt = require("jsonwebtoken");
 const rateLimit = require("express-rate-limit");
+const config = require("../config/auth.config");
 
 const ipKey = (req) =>
   typeof rateLimit.ipKeyGenerator === "function" ? rateLimit.ipKeyGenerator(req.ip) : req.ip;
+
+/** The account of a valid session, or null. The route guards still check the account itself. */
+const sessionId = (req) => {
+  const token = req.cookies?.accessToken || req.headers.authorization?.split(" ")[1];
+  if (!token) return null;
+  try {
+    return jwt.verify(token, config.secret, { algorithms: ["HS256"] }).id || null;
+  } catch {
+    return null;
+  }
+};
+
+// General API limit. Signed-in people are counted one by one, because a whole campus can share
+// one address; everyone else is counted per address. More room in development.
+const isProduction = process.env.NODE_ENV === "production";
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  keyGenerator: (req) => {
+    req.sessionId = sessionId(req);
+    return req.sessionId ? `account:${req.sessionId}` : ipKey(req);
+  },
+  limit: (req) => (isProduction ? (req.sessionId ? 400 : 100) : 4000),
+  message: { message: "Too many requests, please try again later." },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
 
 // Brute-force guard for 6-digit email verification codes (keyed by IP + email,
 // plus a coarser per-IP cap so rotating the email doesn't help).
@@ -64,6 +92,7 @@ const mentoringMessageLimiter = limiter({
 });
 
 module.exports = {
+  apiLimiter,
   verifyLimiter,
   forgotPasswordLimiter,
   resetPasswordLimiter,

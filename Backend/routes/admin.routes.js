@@ -7,7 +7,7 @@ const { validation } = require("../middlewares");
 const controller = require("../controllers/admin.controller");
 const resources = require("../controllers/resource.controller");
 const partnerController = require("../controllers/partner.controller");
-const notifications = require("../controllers/notification.controller");
+const notificationRoutes = require("./notification.routes");
 const newsdoc = require('../helpers/newsdoc');
 const adminDocumentUpload = require("../helpers/admin-document-upload");
 const partnerLogoUpload = require("../helpers/partner-logo-upload");
@@ -43,13 +43,7 @@ router.get("/search/company", authJwt.verifyToken, authJwt.isAdmin, controller.g
 //Browse users with pagination + search
 router.get("/users", authJwt.verifyToken, authJwt.isAdmin, controller.getUsersForBrowse);
 //Admin Notifications
-router.get("/notifications", authJwt.verifyToken, authJwt.isAdmin, notifications.getAdminNotifications);
-router.get("/notifications/unread-count", authJwt.verifyToken, authJwt.isAdmin, notifications.getAdminUnreadCount);
-router.patch("/notifications/read-all", authJwt.verifyToken, authJwt.isAdmin, notifications.markAdminReadAll);
-router.patch("/notifications/:id/read", authJwt.verifyToken, authJwt.isAdmin, notifications.markAdminRead);
-router.delete("/notifications/:id", authJwt.verifyToken, authJwt.isAdmin, notifications.deleteAdminNotification);
-//SSE Notification stream
-router.get("/notifications/subscribe", authJwt.verifyToken, authJwt.isAdmin, notifications.subscribeAdmin);
+router.use("/notifications", notificationRoutes("admin", authJwt.isAdmin));
 //Send Email
 router.post("/contact", authJwt.verifyToken, authJwt.isAdmin, controller.sendEmail);
 router.post("/email", authJwt.verifyToken, authJwt.isAdmin, controller.sendEmail);

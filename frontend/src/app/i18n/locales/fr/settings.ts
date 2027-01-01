@@ -9,8 +9,6 @@ const settings = {
         title: 'Préférences de notification',
         email: 'Notifications par e-mail', emailDesc: 'Recevoir des mises à jour par e-mail',
         emailDescCompany: 'Recevoir les candidatures par e-mail',
-        push: 'Notifications push', pushDesc: 'Recevoir des notifications du navigateur',
-        pushDescCompany: 'Recevoir des notifications pour les candidatures',
         autoSave: 'Les préférences de notification sont enregistrées automatiquement',
     },
     privacy: {

@@ -1,7 +1,7 @@
 const visitor = {
     school: 'المدرسة الوطنية للمهندسين بتونس',
     nav: {
-        news: 'الأخبار', about: 'من نحن', signIn: 'تسجيل الدخول', createAccount: 'إنشاء حساب',
+        home: 'الرئيسية', about: 'من نحن', signIn: 'تسجيل الدخول', createAccount: 'إنشاء حساب',
         openMenu: 'فتح القائمة', closeMenu: 'إغلاق القائمة', main: 'الرئيسية', skip: 'الانتقال إلى المحتوى',
     },
     hero: {

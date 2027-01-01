@@ -124,6 +124,8 @@ export default {
         primary: { DEFAULT: primary[900], foreground: '#ffffff', ...primary },
         accent: { DEFAULT: gold[500], foreground: primary[950], ...gold },
         brand: { navy: primary, gold },
+        // The exact colours of the school's logo, for the public pages.
+        logo: { blue: '#0f1c82', yellow: '#ffcc00' },
         neutral,
         success: { DEFAULT: success[600], foreground: '#ffffff', ...success },
         warning: { DEFAULT: warning[600], foreground: '#ffffff', ...warning },

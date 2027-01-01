@@ -6,13 +6,14 @@ jest.mock('../../db', () => ({
   query: jest.fn(),
   withTransaction: jest.fn(),
 }));
-jest.mock('../../helpers/sse.manager', () => ({ broadcastToType: jest.fn() }));
+jest.mock('../../helpers/sse.manager', () => ({ broadcastToType: jest.fn(), sendToUser: jest.fn() }));
 
 const db = require('../../db');
 const sse = require('../../helpers/sse.manager');
 const mapRepo = require('../../repositories/studentMap.repository');
 const studentRepo = require('../../repositories/student.repository');
 const companyRepo = require('../../repositories/company.repository');
+const { broadcastInBackground } = require('../../helpers/broadcast-notify');
 const notificationRepo = require('../../repositories/notification.repository');
 const { createTtlCache } = require('../../helpers/ttl-cache');
 const { parseLimit, parseOffset } = require('../../utils/pagination');
@@ -168,30 +169,23 @@ describe('search repositories are bounded and indexed', () => {
   });
 });
 
-describe('notification broadcast', () => {
-  it('inserts for the whole audience in one statement and prunes once', async () => {
-    const client = { query: jest.fn().mockResolvedValue({ rows: [], rowCount: 0 }) };
-    client.query.mockResolvedValueOnce({}) // set_config
-      .mockResolvedValueOnce({ rowCount: 190000 }) // INSERT ... SELECT
-      .mockResolvedValueOnce({ rowCount: 12 }); // prune
-    db.withTransaction.mockImplementation((fn) => fn(client));
-
-    const inserted = await notificationRepo.broadcast({ recipientType: 'student', title: 'T', message: 'M' });
-
-    expect(inserted).toBe(190000);
-    expect(client.query).toHaveBeenCalledTimes(3);
-    expect(client.query.mock.calls[0][0]).toMatch(/set_config\('app\.bulk_notify', 'on', true\)/);
-    expect(client.query.mock.calls[1][0]).toMatch(/INSERT INTO notifications .*SELECT u\.id.*FROM students u/s);
-    expect(client.query.mock.calls[2][0]).toMatch(/row_number\(\) OVER/);
-    expect(db.query).not.toHaveBeenCalled(); // nothing per recipient
-    expect(sse.broadcastToType).toHaveBeenCalledWith('student', 'notification', expect.objectContaining({ title: 'T' }));
+describe('notifications', () => {
+  it('stores an announcement once for the whole audience', async () => {
+    db.query.mockResolvedValueOnce({ rows: [{ id: 'a1' }], rowCount: 1 });
+    await broadcastInBackground(['student'], { topic: 'news', title: 'T', message: 'M', links: { student: '/user/home' } }, 'Test');
+    expect(db.query).toHaveBeenCalledTimes(2); // the announcement, and the clean-up of old ones
+    expect(db.query.mock.calls[0][0]).toMatch(/INSERT INTO announcements/);
+    expect(sse.broadcastToType).toHaveBeenCalledWith('student', 'notification', { id: 'a1' });
   });
 
-  it('rejects unknown audiences instead of interpolating them', async () => {
-    await expect(notificationRepo.broadcast({ recipientType: 'admins; DROP', title: 'T', message: 'M' })).rejects.toThrow(
-      /Unsupported broadcast audience/
-    );
-    await expect(notificationRepo.broadcast({ recipientType: '__proto__', title: 'T', message: 'M' })).rejects.toThrow();
-    expect(db.withTransaction).not.toHaveBeenCalled();
+  it('a failed announcement does not reject', async () => {
+    db.query.mockRejectedValueOnce(new Error('down'));
+    await expect(broadcastInBackground(['student'], { topic: 'news', title: 'T', message: 'M' }, 'Test')).resolves.toBeUndefined();
+  });
+
+  it('notifies many people with one statement', async () => {
+    const items = Array.from({ length: 300 }, (_, i) => ({ recipientType: 'student', recipientId: `s${i}`, title: 'T', message: 'M' }));
+    await notificationRepo.createMany(items);
+    expect(db.query).toHaveBeenCalledTimes(1);
   });
 });

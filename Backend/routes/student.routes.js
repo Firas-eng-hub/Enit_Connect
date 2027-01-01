@@ -8,7 +8,7 @@ const { validation } = require("../middlewares");
 const controller = require("../controllers/student.controller");
 const documents = require("../controllers/studentDocument.controller");
 const resources = require("../controllers/resource.controller");
-const notifications = require("../controllers/notification.controller");
+const notificationRoutes = require("./notification.routes");
 const studentMap = require("../controllers/studentMap.controller");
 const storage = require('../helpers/storage');
 const savedoc = require('../helpers/savedoc');
@@ -40,13 +40,7 @@ router.get("/map/stats", ...mapGuard, studentMap.getStats);
 //Search for Students by Property & Key
 router.get("/search", authJwt.verifyAccount, controller.getByKey);
 //Student Notifications
-router.get("/notifications", authJwt.verifyToken, authJwt.isStudent, notifications.getStudentNotifications);
-router.get("/notifications/unread-count", authJwt.verifyToken, authJwt.isStudent, notifications.getStudentUnreadCount);
-router.patch("/notifications/read-all", authJwt.verifyToken, authJwt.isStudent, notifications.markStudentReadAll);
-router.patch("/notifications/:id/read", authJwt.verifyToken, authJwt.isStudent, notifications.markStudentRead);
-router.delete("/notifications/:id", authJwt.verifyToken, authJwt.isStudent, notifications.deleteStudentNotification);
-//SSE Notification stream
-router.get("/notifications/subscribe", authJwt.verifyToken, authJwt.isStudent, notifications.subscribeStudent);
+router.use("/notifications", notificationRoutes("student", authJwt.isStudent));
 //Search for Students by multiple filters
 router.get("/filter", authJwt.verifyAccount, controller.getByFilters);
 //Search for Students by Name using String Similarity

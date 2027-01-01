@@ -13,7 +13,7 @@ The database is Neon Postgres (free plan), connected through the Vercel Marketpl
 
 - **Uploads are not durable.** `UPLOADS_DIR=/tmp/uploads` is per-instance and wiped on recycle. Durable files need object storage.
 - **Request bodies are capped at 4.5 MB** by Vercel, below the app's 10 MB limit.
-- **No live notification stream.** The build sets `VITE_DISABLE_SSE=true`; the Topbar polls every 30 s instead.
+- **No live notification stream.** The build sets `VITE_DISABLE_SSE=true`; the bell checks every 2 minutes while the tab is used, and push messages refresh it at once.
 - **Rate limits are per instance** (in-memory), so weaker than on one server.
 - Work after the response (emails, broadcasts) must go through `Backend/utils/background.js`, or Vercel may freeze it.
 
@@ -21,4 +21,5 @@ The database is Neon Postgres (free plan), connected through the Vercel Marketpl
 
 `DATABASE_URL`, `JWT_SECRET`, `EMAIL_USER`, `EMAIL_PASS`, `GEOAPIFY_API_KEY`, `FRONTEND_URL`/`BASE_URL`/`APP_URL`/`FILE_BASE_URL`
 (all the site URL), `COOKIE_SECURE=true`, `COOKIE_SAMESITE=lax`, `TRUST_PROXY=1`, `UPLOADS_DIR=/tmp/uploads`,
-`PG_POOL_MAX=3`, `PG_POOL_TIMEOUT=15000`, `PROGRAM_EDITOR_EMAIL` (the student account that writes the programs section).
+`PG_POOL_MAX=3`, `PG_POOL_TIMEOUT=15000`, `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT` (device notifications, `npx web-push generate-vapid-keys`; empty = off),
+`PROGRAM_EDITOR_EMAIL` (the student account that writes the programs section).

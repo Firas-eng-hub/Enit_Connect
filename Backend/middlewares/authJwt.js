@@ -108,6 +108,7 @@ exports.isAdmin = (req, res, next) => {
         res.status(401).send({ message: "Unauthorized!" });
       } else {
         req.userRole = "admin";
+        req.account = admin;
         next();
       }
     })
@@ -126,6 +127,7 @@ exports.isStudent = (req, res, next) => {
         res.status(401).send({ message: "Unauthorized!" });
       } else {
         req.userRole = "student";
+        req.account = student;
         next();
       }
     })
@@ -146,6 +148,7 @@ exports.isCompany = (req, res, next) => {
         res.status(401).send({ message: "Unauthorized!" });
       } else {
         req.userRole = "company";
+        req.account = company;
         next();
       }
     })

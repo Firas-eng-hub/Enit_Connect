@@ -1,59 +1,14 @@
-import { User, Bell, Lock, Globe } from 'lucide-react';
+import { User, Lock, Globe } from 'lucide-react';
 import { PasswordInput } from '@/shared/ui/PasswordInput';
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import httpClient from '@/shared/api/httpClient';
+import { NotificationSettings } from '@/features/notifications';
 import { LanguageSwitcher } from '@/shared/ui/LanguageSwitcher';
-
-const PREFERENCES_UPDATED_EVENT = 'auth:preferences-updated';
 
 export function SettingsPage() {
   const { t } = useTranslation();
 
-  const [emailNotifications, setEmailNotifications] = useState(true);
-  const [pushNotifications, setPushNotifications] = useState(true);
   const [profileVisibility, setProfileVisibility] = useState('public');
-  const [prefsLoading, setPrefsLoading] = useState(true);
-  const [prefsSaving, setPrefsSaving] = useState(false);
-  const [prefsMessage, setPrefsMessage] = useState<string | null>(null);
-
-
-  const loadPreferences = useCallback(async () => {
-    setPrefsLoading(true);
-    try {
-      const response = await httpClient.get('/api/auth/preferences');
-      const notifications = response.data?.notifications || {};
-      setEmailNotifications(Boolean(notifications.emailNotifications));
-      setPushNotifications(Boolean(notifications.pushNotifications));
-      setPrefsMessage(null);
-    } catch {
-      setPrefsMessage(t('settings.notifications.email') + ' — failed to load.');
-    } finally {
-      setPrefsLoading(false);
-    }
-  }, [t]);
-
-  useEffect(() => { loadPreferences(); }, [loadPreferences]);
-
-  const savePreferences = async (patch: { emailNotifications?: boolean; pushNotifications?: boolean }) => {
-    setPrefsSaving(true);
-    try {
-      const response = await httpClient.patch('/api/auth/preferences', patch);
-      const notifications = response.data?.notifications || {};
-      setEmailNotifications(Boolean(notifications.emailNotifications));
-      setPushNotifications(Boolean(notifications.pushNotifications));
-      window.dispatchEvent(new CustomEvent(PREFERENCES_UPDATED_EVENT, { detail: { notifications } }));
-      setPrefsMessage(t('common.success'));
-    } catch {
-      setPrefsMessage(t('common.error'));
-      await loadPreferences();
-    } finally {
-      setPrefsSaving(false);
-    }
-  };
-
-  const toggleEmail = () => { if (!prefsLoading && !prefsSaving) savePreferences({ emailNotifications: !emailNotifications }); };
-  const togglePush = () => { if (!prefsLoading && !prefsSaving) savePreferences({ pushNotifications: !pushNotifications }); };
 
   return (
     <div>
@@ -85,36 +40,7 @@ export function SettingsPage() {
           </div>
         </div>
 
-        {/* Notifications */}
-        <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
-          <div className="bg-canvas px-6 py-4 border-b border-gray-200">
-            <div className="flex items-center gap-3">
-              <div className="bg-primary-50 w-10 h-10 rounded-xl flex items-center justify-center text-primary-700">
-                <Bell className="w-5 h-5 text-primary-700" />
-              </div>
-              <h2 className="text-xl font-semibold text-gray-900">{t('settings.notifications.title')}</h2>
-            </div>
-          </div>
-          <div className="p-6 space-y-4">
-            {[
-              { label: t('settings.notifications.email'), desc: t('settings.notifications.emailDesc'), value: emailNotifications, toggle: toggleEmail },
-              { label: t('settings.notifications.push'), desc: t('settings.notifications.pushDesc'), value: pushNotifications, toggle: togglePush },
-            ].map(({ label, desc, value, toggle }) => (
-              <div key={label} className="flex items-center justify-between">
-                <div>
-                  <h3 className="font-semibold text-gray-900">{label}</h3>
-                  <p className="text-sm text-gray-600">{desc}</p>
-                </div>
-                <button onClick={toggle} disabled={prefsLoading || prefsSaving} className={`relative w-14 h-8 rounded-full transition-colors ${value ? 'bg-primary-600' : 'bg-gray-300'}`}>
-                  <span className={`absolute top-1 left-1 w-6 h-6 bg-white rounded-full transition-transform ${value ? 'translate-x-6' : ''}`} />
-                </button>
-              </div>
-            ))}
-          </div>
-          {prefsMessage && (
-            <p className={`text-sm px-6 pb-4 ${prefsMessage === t('common.success') ? 'text-emerald-600' : 'text-red-600'}`}>{prefsMessage}</p>
-          )}
-        </div>
+        <NotificationSettings role="student" />
 
         {/* Privacy */}
         <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">

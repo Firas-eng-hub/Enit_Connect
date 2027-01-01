@@ -14,6 +14,8 @@ const partnerRepository = require("./partner.repository");
 const messageRepository = require("./message.repository");
 const mailRepository = require("./mail.repository");
 const notificationRepository = require("./notification.repository");
+const announcementRepository = require("./announcement.repository");
+const pushSubscriptionRepository = require("./pushSubscription.repository");
 const refreshTokenRepository = require("./refreshToken.repository");
 const passwordResetRepository = require("./passwordReset.repository");
 const mentoringRepository = require("./mentoring.repository");
@@ -43,6 +45,8 @@ module.exports = {
   messageRepository,
   mailRepository,
   notificationRepository,
+  announcementRepository,
+  pushSubscriptionRepository,
   refreshTokenRepository,
   passwordResetRepository,
   mentoringRepository,

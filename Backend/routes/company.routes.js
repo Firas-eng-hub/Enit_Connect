@@ -7,7 +7,7 @@ const { authJwt } = require("../middlewares");
 const { validation } = require("../middlewares");
 const { company, offer } = require("../controllers");
 const resources = require("../controllers/resource.controller");
-const notifications = require("../controllers/notification.controller");
+const notificationRoutes = require("./notification.routes");
 const storage = require('../helpers/storage');
 const { verifyLimiter } = require("../middlewares/rateLimiters");
 
@@ -33,13 +33,7 @@ router.get("/search", authJwt.verifyAccount, company.getByKey);
 //Search for Companies by Name using String Similarity
 router.get("/find", authJwt.verifyAccount, company.getByName);
 //Company Notifications
-router.get("/notifications", authJwt.verifyToken, authJwt.isCompany, notifications.getCompanyNotifications);
-router.get("/notifications/unread-count", authJwt.verifyToken, authJwt.isCompany, notifications.getCompanyUnreadCount);
-router.patch("/notifications/read-all", authJwt.verifyToken, authJwt.isCompany, notifications.markCompanyReadAll);
-router.patch("/notifications/:id/read", authJwt.verifyToken, authJwt.isCompany, notifications.markCompanyRead);
-router.delete("/notifications/:id", authJwt.verifyToken, authJwt.isCompany, notifications.deleteCompanyNotification);
-//SSE Notification stream
-router.get("/notifications/subscribe", authJwt.verifyToken, authJwt.isCompany, notifications.subscribeCompany);
+router.use("/notifications", notificationRoutes("company", authJwt.isCompany));
 //Get Company informations by ID
 router.get("/info", authJwt.verifyAccount, company.getCompanyById);
 //Edit Company informations with validation

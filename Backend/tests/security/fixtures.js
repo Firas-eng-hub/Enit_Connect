@@ -146,6 +146,11 @@ const buildRepositories = () => ({
     listByRecipient: jest.fn(async () => []),
     countUnread: jest.fn(async () => 0),
   },
+  announcementRepository: {
+    listFor: jest.fn(async () => []),
+    countUnread: jest.fn(async () => 0),
+  },
+  pushSubscriptionRepository: {},
   refreshTokenRepository: {
     createToken: jest.fn(async () => "refresh-token-value"),
     findByToken: jest.fn(async () => null),

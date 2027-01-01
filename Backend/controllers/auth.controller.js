@@ -10,51 +10,7 @@ const {
   adminRepository,
 } = require("../repositories");
 const { isUuid } = require("../utils/validation");
-
-const DEFAULT_NOTIFICATION_PREFERENCES = {
-  emailNotifications: true,
-  pushNotifications: true,
-};
-
-const parseExtra = (value) => {
-  if (!value) return {};
-  if (typeof value === "object") return value;
-  try {
-    return JSON.parse(value);
-  } catch (err) {
-    return {};
-  }
-};
-
-const getNotificationPreferences = (extraValue) => {
-  const extra = parseExtra(extraValue);
-  const stored = extra?.preferences?.notifications || {};
-  return {
-    emailNotifications:
-      typeof stored.emailNotifications === "boolean"
-        ? stored.emailNotifications
-        : DEFAULT_NOTIFICATION_PREFERENCES.emailNotifications,
-    pushNotifications:
-      typeof stored.pushNotifications === "boolean"
-        ? stored.pushNotifications
-        : DEFAULT_NOTIFICATION_PREFERENCES.pushNotifications,
-  };
-};
-
-const applyNotificationPreferences = (extraValue, nextPreferences) => {
-  const extra = parseExtra(extraValue);
-  const current = getNotificationPreferences(extra);
-  return {
-    ...extra,
-    preferences: {
-      ...(extra.preferences || {}),
-      notifications: {
-        ...current,
-        ...nextPreferences,
-      },
-    },
-  };
-};
+const { mergePreferences, readPreferences } = require("../utils/notification-preferences");
 
 const getCurrentUser = async ({ id, preferredType }) => {
   if (!isUuid(id)) return null;
@@ -152,7 +108,7 @@ exports.getPreferences = async (req, res) => {
     }
 
     return res.status(200).send({
-      notifications: getNotificationPreferences(current.user.extra),
+      notifications: readPreferences(current.type, current.user),
     });
   } catch (err) {
     return serverError(res, err);
@@ -177,7 +133,11 @@ exports.updatePreferences = async (req, res) => {
       patch.pushNotifications = req.body.pushNotifications;
     }
 
-    const mergedExtra = applyNotificationPreferences(current.user.extra, patch);
+    if (Array.isArray(req.body.muted)) {
+      patch.muted = req.body.muted;
+    }
+
+    const mergedExtra = mergePreferences(current.user.extra, patch);
 
     let updated = null;
     if (current.type === "student") {
@@ -194,7 +154,7 @@ exports.updatePreferences = async (req, res) => {
 
     return res.status(200).send({
       message: "Preferences updated.",
-      notifications: getNotificationPreferences(updated.extra),
+      notifications: readPreferences(current.type, updated),
     });
   } catch (err) {
     return serverError(res, err);

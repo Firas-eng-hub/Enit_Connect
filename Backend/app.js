@@ -91,14 +91,8 @@ const { csrfGuard } = require('./middlewares/csrfGuard');
 app.use(csrfGuard);
 
 // Rate limiting - prevent brute force attacks (after CORS so rate limit responses include CORS headers)
-const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: process.env.NODE_ENV === 'production' ? 100 : 1000, // Higher limit in development
-  message: 'Too many requests from this IP, please try again later.',
-  standardHeaders: true,
-  legacyHeaders: false,
-});
-app.use('/api/', limiter);
+const { apiLimiter } = require('./middlewares/rateLimiters');
+app.use('/api/', apiLimiter);
 
 // Stricter rate limit for login endpoints (failed attempts only)
 const authLimiter = rateLimit({

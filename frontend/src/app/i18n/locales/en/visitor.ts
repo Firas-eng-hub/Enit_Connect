@@ -1,7 +1,7 @@
 const visitor = {
     school: "École Nationale d'Ingénieurs de Tunis",
     nav: {
-        news: 'News', about: 'About', signIn: 'Sign in', createAccount: 'Create account',
+        home: 'Home', about: 'About', signIn: 'Sign in', createAccount: 'Create account',
         openMenu: 'Open menu', closeMenu: 'Close menu', main: 'Main', skip: 'Skip to content',
     },
     hero: {

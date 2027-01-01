@@ -1,0 +1,22 @@
+{
+  "name": "ENIT Connect",
+  "short_name": "ENIT Connect",
+  "description": "The career platform of the École Nationale d'Ingénieurs de Tunis",
+  "id": "/",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0f1c82",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

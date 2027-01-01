@@ -7,6 +7,7 @@ const {
   offerViewRepository,
 } = require("../repositories");
 const { isUuid, pickAllowed } = require("../utils/validation");
+const { offerTopic } = require("../utils/notification-preferences");
 
 const allowedSearchFields = {
   title: "title",
@@ -69,13 +70,15 @@ exports.addOffer = async (req, res) => {
       if (company?.name) {
         companyName = company.name;
       }
-      // One INSERT ... SELECT for every active student, off the request path.
+      // Reaches the students who follow this type of offer, off the request path.
       broadcastInBackground(
         ["student"],
         {
-          title: "New Offer Published",
-          message: `${companyName} published a new offer: "${offer.title}".`,
-          type: "info",
+          topic: offerTopic(offer.type),
+          title: "New offer",
+          message: `${companyName} published "${offer.title}".`,
+          extra: { key: "newOffer", params: { company: companyName, offer: offer.title } },
+          links: { student: "/user/offers" },
         },
         "Offer created"
       );

@@ -3,6 +3,7 @@
 // ============================================
 
 const Joi = require('joi');
+const { ALL_TOPICS } = require('../utils/notification-preferences');
 const { buildCareerSchemas } = require('./career.schemas');
 const { buildProgramSchemas } = require('./program.schemas');
 
@@ -106,7 +107,19 @@ const loginSchema = Joi.object({
 const authPreferencesSchema = Joi.object({
   emailNotifications: Joi.boolean(),
   pushNotifications: Joi.boolean(),
-}).or('emailNotifications', 'pushNotifications').messages(customMessages);
+  muted: Joi.array().items(Joi.string().valid(...ALL_TOPICS)).unique(),
+}).or('emailNotifications', 'pushNotifications', 'muted').messages(customMessages);
+
+// What a browser returns from PushManager.subscribe().
+const pushEndpointSchema = Joi.object({
+  endpoint: Joi.string().uri({ scheme: 'https' }).max(1000).required(),
+}).messages(customMessages);
+const pushSubscriptionSchema = pushEndpointSchema.keys({
+  keys: Joi.object({
+    p256dh: Joi.string().pattern(/^[\w-]{80,100}=*$/).required(),
+    auth: Joi.string().pattern(/^[\w-]{16,32}=*$/).required(),
+  }).required(),
+});
 
 const emailVerificationSchema = Joi.object({
   email: emailSchema.required(),
@@ -545,6 +558,8 @@ module.exports = {
     companySignup: companySignupSchema,
     login: loginSchema,
     authPreferences: authPreferencesSchema,
+    pushEndpoint: pushEndpointSchema,
+    pushSubscription: pushSubscriptionSchema,
     emailVerification: emailVerificationSchema,
 
     // User management

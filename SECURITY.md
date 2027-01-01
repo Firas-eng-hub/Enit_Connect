@@ -21,7 +21,7 @@
       as JSON rebuilt from an allowlist (`utils/rich-content.js`) and rendered without HTML strings
 
 ### 2. Rate Limiting
-- ✅ General API rate limit: 100 requests per 15 minutes per IP
+- ✅ General API rate limit per 15 minutes: 400 requests per signed-in account, 100 per IP for everyone else
 - ✅ Authentication endpoints: 5 attempts per 15 minutes
 - ✅ Admin authentication: 3 attempts per 15 minutes (stricter)
 - ✅ Password reset: 5 code requests and 10 code entries per account and IP per 15 minutes

@@ -43,7 +43,8 @@
     "nodemailer": "^10.5.0",
     "pg": "^8.23.1",
     "pug": "^3.0.4",
-    "string-similarity": "^4.0.4"
+    "string-similarity": "^4.0.4",
+    "web-push": "^3.6.7"
   },
   "devDependencies": {
     "@testing-library/react": "^14.1.2",

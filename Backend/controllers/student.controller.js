@@ -191,9 +191,9 @@ exports.signup = async (req, res) => {
           admins.map((adminId) => ({
             recipientType: "admin",
             recipientId: adminId,
-            title: "New Student Signup",
+            title: "New student account",
             message: `${student.firstname} ${student.lastname} created a student account.`,
-            type: "info",
+            extra: { key: "studentSignup", params: { name: `${student.firstname} ${student.lastname}` }, link: "/admin/search" },
           }))
         );
       }

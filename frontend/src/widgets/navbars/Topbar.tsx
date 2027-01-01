@@ -1,12 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Menu, Bell, ChevronDown, User, LogOut, Settings } from 'lucide-react';
 import { Avatar } from '@/shared/ui/Avatar';
 import { Dropdown, DropdownItem, DropdownDivider } from '@/shared/ui/Dropdown';
 import { useAuth } from '@/features/auth/hooks/useAuth';
-import httpClient from '@/shared/api/httpClient';
-import { useSSENotifications } from '@/hooks/useSSENotifications';
+import { disableDevicePush, useDevicePushSync, useUnreadCount } from '@/features/notifications';
 
 // Import the actual ENIT logo
 import enitLogo from '@/assets/img/ENIT.png';
@@ -16,124 +14,20 @@ interface TopbarProps {
   showMenuButton?: boolean;
 }
 
-const PREFERENCES_UPDATED_EVENT = 'auth:preferences-updated';
-const NOTIFICATIONS_REFRESH_EVENT = 'notifications:refresh';
-const NOTIFICATIONS_NEW_EVENT = 'notifications:new';
-
 export function Topbar({ onMenuClick, showMenuButton = true }: TopbarProps) {
   const { user, userName, userType, logout } = useAuth();
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const [notificationCount, setNotificationCount] = useState(0);
-  const [pushNotificationsEnabled, setPushNotificationsEnabled] = useState(true);
-  const pushNotificationsEnabledRef = useRef(true);
-  const previousNotificationCount = useRef<number | null>(null);
-  const notificationRole = userType === 'admin' ? 'admin' : userType === 'company' ? 'company' : 'student';
+  const notificationCount = useUnreadCount(userType);
+  useDevicePushSync(userType);
 
-  const applyPushPreference = useCallback((enabled: boolean) => {
-    setPushNotificationsEnabled(enabled);
-    pushNotificationsEnabledRef.current = enabled;
-    if (
-      enabled &&
-      typeof window !== 'undefined' &&
-      'Notification' in window &&
-      Notification.permission === 'default'
-    ) {
-      Notification.requestPermission().catch(() => { });
-    }
-  }, []);
-
-  const fetchPreferences = useCallback(() => {
-    httpClient.get('/api/auth/preferences')
-      .then((response) => {
-        const enabled = response.data?.notifications?.pushNotifications !== false;
-        applyPushPreference(enabled);
-      })
-      .catch(() => {
-        applyPushPreference(true);
-      });
-  }, [applyPushPreference]);
-
-  const fetchUnreadCount = useCallback(() => {
-    if (!userType) return;
-    const endpoint = userType === 'admin'
-      ? '/api/admin/notifications/unread-count'
-      : userType === 'company'
-        ? '/api/company/notifications/unread-count'
-        : '/api/student/notifications/unread-count';
-
-    httpClient.get(endpoint)
-      .then((response) => {
-        const nextCount = response.data?.count ?? 0;
-        const previousCount = previousNotificationCount.current;
-        setNotificationCount(nextCount);
-        if (
-          pushNotificationsEnabledRef.current &&
-          previousCount !== null &&
-          nextCount > previousCount &&
-          typeof window !== 'undefined' &&
-          'Notification' in window &&
-          Notification.permission === 'granted'
-        ) {
-          const delta = nextCount - previousCount;
-          const label = userType === 'admin' ? 'admin' : userType === 'company' ? 'company' : 'student';
-          const body =
-            delta === 1
-              ? t('notifications.newOne')
-              : t('notifications.newMany', { count: delta });
-          new Notification(`ENIT Connect (${label})`, { body });
-        }
-        previousNotificationCount.current = nextCount;
-      })
-      .catch(() => {
-        setNotificationCount(0);
-        previousNotificationCount.current = null;
-      });
-  }, [userType, t]);
-
-  useEffect(() => {
-    pushNotificationsEnabledRef.current = pushNotificationsEnabled;
-  }, [pushNotificationsEnabled]);
-
-  useEffect(() => {
-    if (!userType) return;
-    previousNotificationCount.current = null;
-
-    fetchPreferences();
-    fetchUnreadCount();
-
-    const handlePreferencesUpdated = (event: Event) => {
-      const customEvent = event as CustomEvent<{ notifications?: { pushNotifications?: boolean } }>;
-      const pushPref = customEvent.detail?.notifications?.pushNotifications;
-      if (typeof pushPref === 'boolean') {
-        applyPushPreference(pushPref);
-        return;
-      }
-      fetchPreferences();
-    };
-
-    const handleRefresh = () => fetchUnreadCount();
-    window.addEventListener(PREFERENCES_UPDATED_EVENT, handlePreferencesUpdated);
-    window.addEventListener(NOTIFICATIONS_REFRESH_EVENT, handleRefresh);
-
-    const intervalId = window.setInterval(fetchUnreadCount, 30000);
-    return () => {
-      window.removeEventListener(PREFERENCES_UPDATED_EVENT, handlePreferencesUpdated);
-      window.removeEventListener(NOTIFICATIONS_REFRESH_EVENT, handleRefresh);
-      window.clearInterval(intervalId);
-    };
-  }, [applyPushPreference, fetchPreferences, fetchUnreadCount, userType]);
-
-  useSSENotifications({
-    role: notificationRole,
-    enabled: Boolean(userType),
-    onNotification: () => {
-      fetchUnreadCount();
-      window.dispatchEvent(new Event(NOTIFICATIONS_NEW_EVENT));
-    },
-  });
-
-  const handleLogout = async () => { await logout(); };
+  const handleLogout = async () => {
+    // The next person on this browser must not get this account's notifications. Signing out
+    // does not wait long for it.
+    const forgetDevice = userType ? disableDevicePush(userType).catch(() => undefined) : undefined;
+    await Promise.race([forgetDevice, new Promise((resolve) => setTimeout(resolve, 2000))]);
+    await logout();
+  };
 
   const handleNotifications = () => {
     const basePath = userType === 'admin' ? '/admin' : userType === 'company' ? '/company' : '/user';

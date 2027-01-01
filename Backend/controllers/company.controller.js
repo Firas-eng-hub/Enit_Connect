@@ -129,9 +129,9 @@ exports.signup = async (req, res) => {
           admins.map((adminId) => ({
             recipientType: "admin",
             recipientId: adminId,
-            title: "New Company Signup",
+            title: "New company account",
             message: `${company.name} created a company account.`,
-            type: "info",
+            extra: { key: "companySignup", params: { name: company.name }, link: "/admin/search" },
           }))
         );
       }

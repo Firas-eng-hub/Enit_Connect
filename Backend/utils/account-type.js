@@ -14,4 +14,10 @@ const accountTypeForPromotion = (promotion, now = new Date()) => {
   return Number(match[0]) < oldestStudentPromotion ? "Alumni" : "Student";
 };
 
-module.exports = { accountTypeForPromotion, currentAcademicYear };
+/** The last of the three years: the time to look for a job as well. */
+const isFinalYear = (promotion, now = new Date()) => {
+  const match = /(?:19|20)\d{2}/.exec(String(promotion || ""));
+  return Boolean(match) && Number(match[0]) === currentAcademicYear(now) - (STUDY_YEARS - 1);
+};
+
+module.exports = { accountTypeForPromotion, currentAcademicYear, isFinalYear };
