@@ -42,7 +42,7 @@ const updateStudentMock = spies.updateStudent;
 const updateOfferMock = spies.updateOffer;
 const deleteOfferMock = spies.deleteOffer;
 const createPostMock = spies.createPost;
-const createDocumentMock = spies.createDocument;
+const applyMock = spies.apply;
 const searchByKeyMock = spies.searchByKey;
 const listCandidaciesMock = spies.listCandidacies;
 const listCandidaciesByOfferIdsMock = spies.listCandidaciesByOfferIds;
@@ -76,9 +76,6 @@ jest.mock("../../db", () => ({
   pool: { on: jest.fn() },
 }));
 
-// archiver >= 8 is ESM-only, which Jest's CommonJS runtime cannot require.
-// No test here exercises zip downloads, so a stub is sufficient.
-jest.mock("archiver", () => jest.fn());
 
 // ---------------------------------------------------------------------------
 // App under test
@@ -481,32 +478,32 @@ describe("A04:2021 Insecure Design", () => {
   it("blocks a cross-origin state-changing request (finding #6)", async () => {
     const res = await auth(
       request(app)
-        .post("/api/student/folder")
+        .post(`/api/student/apply/${OFFER_ID}`)
         .set("Origin", "https://evil.example.com"),
       studentToken()
     ).send({ title: "CSRF", body: "CSRF" });
 
     expect(res.status).toBe(403);
-    expect(createDocumentMock).not.toHaveBeenCalled();
+    expect(applyMock).not.toHaveBeenCalled();
   });
 
   it("blocks a cross-origin urlencoded POST, the CORS-simple bypass (finding #6)", async () => {
     const res = await auth(
       request(app)
-        .post("/api/student/folder")
+        .post(`/api/student/apply/${OFFER_ID}`)
         .set("Origin", "https://evil.example.com")
         .type("form"),
       studentToken()
     ).send("title=CSRF&body=CSRF");
 
     expect(res.status).toBe(403);
-    expect(createDocumentMock).not.toHaveBeenCalled();
+    expect(applyMock).not.toHaveBeenCalled();
   });
 
   it("blocks a cross-origin request identified only by Referer (finding #6)", async () => {
     const res = await auth(
       request(app)
-        .post("/api/student/folder")
+        .post(`/api/student/apply/${OFFER_ID}`)
         .set("Referer", "https://evil.example.com/attack.html"),
       studentToken()
     ).send({ title: "CSRF", body: "CSRF" });
@@ -516,32 +513,32 @@ describe("A04:2021 Insecure Design", () => {
 
   it("blocks an opaque `Origin: null` request (sandboxed iframe bypass)", async () => {
     const res = await auth(
-      request(app).post("/api/student/folder").set("Origin", "null").type("form"),
+      request(app).post(`/api/student/apply/${OFFER_ID}`).set("Origin", "null").type("form"),
       studentToken()
     ).send("title=CSRF&body=CSRF");
 
     expect(res.status).toBe(403);
-    expect(createDocumentMock).not.toHaveBeenCalled();
+    expect(applyMock).not.toHaveBeenCalled();
   });
 
   it("blocks a request whose only Referer cannot be parsed", async () => {
     const res = await auth(
-      request(app).post("/api/student/folder").set("Referer", "not a url"),
+      request(app).post(`/api/student/apply/${OFFER_ID}`).set("Referer", "not a url"),
       studentToken()
     ).send({ title: "CSRF", body: "CSRF" });
 
     expect(res.status).toBe(403);
-    expect(createDocumentMock).not.toHaveBeenCalled();
+    expect(applyMock).not.toHaveBeenCalled();
   });
 
   it("allows the legitimate frontend origin (no over-blocking) (finding #6)", async () => {
     const res = await auth(
-      request(app).post("/api/student/folder").set("Origin", process.env.FRONTEND_URL),
+      request(app).post(`/api/student/apply/${OFFER_ID}`).set("Origin", process.env.FRONTEND_URL),
       studentToken()
-    ).send({ title: "Legit", emplacement: "root" });
+    ).send({ body: "Legit" });
 
-    expect(res.status).toBe(201);
-    expect(createDocumentMock).toHaveBeenCalled();
+    expect(res.status).toBe(200);
+    expect(applyMock).toHaveBeenCalled();
   });
 
   it("does not block safe (GET) cross-origin requests", async () => {
@@ -585,16 +582,15 @@ describe("A05:2021 Security Misconfiguration", () => {
   it("collapses duplicated body parameters (hpp is effective) (finding #10)", async () => {
     await auth(
       request(app)
-        .post("/api/student/folder")
+        .post(`/api/student/apply/${OFFER_ID}`)
         .set("Origin", process.env.FRONTEND_URL)
         .type("form"),
       studentToken()
-    ).send("title=first&title=second&emplacement=root");
+    ).send("body=first&body=second");
 
-    expect(createDocumentMock).toHaveBeenCalled();
-    const sent = createDocumentMock.mock.calls[0][0];
-    expect(Array.isArray(sent.title)).toBe(false);
-    expect(typeof sent.title).toBe("string");
+    expect(applyMock).toHaveBeenCalled();
+    const sent = applyMock.mock.calls[0][0];
+    expect(typeof sent.body).toBe("string");
   });
 
   it("collapses duplicated query parameters", async () => {
@@ -803,7 +799,7 @@ describe("A09:2021 Security Logging and Monitoring Failures", () => {
     const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
 
     await auth(
-      request(app).post("/api/student/folder").set("Origin", "https://evil.example.com"),
+      request(app).post(`/api/student/apply/${OFFER_ID}`).set("Origin", "https://evil.example.com"),
       studentToken()
     ).send({ title: "x", body: "y" });
 

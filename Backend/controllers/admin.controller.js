@@ -6,15 +6,11 @@ const { generateVerificationCode, getVerificationExpiry } = require("../utils/ve
 const config = require("../config/auth.config");
 const nodemailer = require("../config/nodemailer.config");
 const location = require("../config/geocoder.config");
-const fs = require("fs");
-const path = require("path");
-const { UPLOADS_DIR } = require("../config/uploads.config");
 const {
   studentRepository,
   companyRepository,
   adminRepository,
   offerRepository,
-  documentRepository,
   messageRepository,
   newsRepository,
   refreshTokenRepository,
@@ -313,85 +309,6 @@ exports.saveMessage = async (req, res) => {
       read: false,
     });
     res.status(201).send({ message: "Message was sent successfully!" });
-  } catch (err) {
-    serverError(res, err);
-  }
-};
-
-exports.searchDocument = async (req, res) => {
-  try {
-    const docs = await documentRepository.searchByTitle(req.body.title || "");
-    res.status(200).send(docs.map(documentRepository.mapDocumentRow));
-  } catch (err) {
-    serverError(res, err);
-  }
-};
-
-exports.createFolder = async (req, res) => {
-  try {
-    const creatorId = isUuid(req.body.idcreator) ? req.body.idcreator : null;
-    await documentRepository.createDocument({
-      creatorId,
-      creatorName: req.body.namecreator,
-      date: req.body.date,
-      title: req.body.title,
-      type: "folder",
-      link: "",
-      extension: "",
-      emplacement: req.body.emplacement,
-      size: "",
-    });
-    res.status(201).send({ message: "Folder was created successfully!" });
-  } catch (err) {
-    serverError(res, err);
-  }
-};
-
-exports.deleteDocument = async (req, res) => {
-  if (req.body.type === "file") {
-    try {
-      fs.unlinkSync(path.join(UPLOADS_DIR, path.basename(req.body.link)));
-    } catch (err) {
-      console.error(err);
-    }
-  }
-
-  try {
-    await documentRepository.deleteByTitleAndEmplacement(req.body.title, req.body.emplacement);
-    res.status(200).send({ message: `${req.body.type} deleted` });
-  } catch (err) {
-    serverError(res, err);
-  }
-};
-
-exports.createFile = async (req, res) => {
-  let filePath = `${process.env.BASE_URL}/uploads/`;
-  if (req.file && req.file.filename) {
-    filePath += req.file.filename;
-  }
-  try {
-    const creatorId = isUuid(req.query.idcreator) ? req.query.idcreator : null;
-    await documentRepository.createDocument({
-      creatorId,
-      creatorName: req.query.namecreator,
-      date: req.query.date,
-      title: req.query.title,
-      type: "file",
-      link: filePath,
-      extension: req.query.type,
-      emplacement: req.query.emplacement,
-      size: req.query.size,
-    });
-    res.status(201).send({ message: "File was uploaded successfully!" });
-  } catch (err) {
-    serverError(res, err);
-  }
-};
-
-exports.getDocuments = async (req, res) => {
-  try {
-    const docs = await documentRepository.listByEmplacement(req.body.emp);
-    res.status(200).send(docs.map(documentRepository.mapDocumentRow));
   } catch (err) {
     serverError(res, err);
   }

@@ -136,7 +136,17 @@ const applications = {
         already: 'Candidature envoyée',
         seeStatus: 'Voir le suivi : {{status}}',
         duplicate: 'Vous avez déjà postulé à cette offre.',
+        cv: 'CV (facultatif)',
+        noCv: 'Aucun CV',
+        uploadCv: 'Envoyer un CV',
+        cvHint: 'PDF ou Word, jusqu\'à {{max}}. Il est aussi enregistré dans Mes documents.',
+        cv_missing: 'Ce CV n\'est plus dans vos documents. Choisissez-en un autre.',
+        cv_format: 'Un CV doit être un fichier PDF ou Word.',
+        cv_blocked: 'Ce fichier est en cours de vérification ou n\'a pas passé l\'analyse antivirus. Choisissez-en un autre.',
+        portfolio: 'Lien vers votre portfolio (facultatif)',
+        portfolioInvalid: 'Saisissez une adresse web, par exemple https://mon-portfolio.com.',
     },
+    files: { title: 'Joint à la candidature', portfolio: 'Portfolio' },
 };
 
 export default applications;

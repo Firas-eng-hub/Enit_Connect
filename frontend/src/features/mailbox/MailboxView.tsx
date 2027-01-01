@@ -1,21 +1,20 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { MailPlus, RefreshCw } from 'lucide-react';
 import { useAuth } from '@/features/auth/hooks/useAuth';
+import { FilePreviewDialog, useFilePreview } from '@/features/file-preview';
 import { Alert } from '@/shared/ui/Alert';
 import { Button } from '@/shared/ui/Button';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { useMailbox } from './hooks/useMailbox';
 import { useCompose } from './hooks/useCompose';
-import { useAttachmentPreview } from './hooks/useAttachmentPreview';
 import { ComposePanel } from './ui/ComposePanel';
 import { FolderToolbar } from './ui/FolderToolbar';
 import { MailList } from './ui/MailList';
 import { MessageDetail } from './ui/MessageDetail';
 import { MessageAttachments } from './ui/MessageAttachments';
-import { AttachmentPreviewDialog } from './ui/AttachmentPreviewDialog';
-import type { MailRole } from './model/types';
+import type { ComposeLinkState, MailRole } from './model/types';
 
 interface MailboxViewProps {
   title: string;
@@ -30,14 +29,17 @@ export function MailboxView({ title, subtitle, canModerate = false, supportInbox
   const { userType } = useAuth();
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
-  const [showCompose, setShowCompose] = useState(false);
+  // Another page can link here with someone to write to.
+  const composeTo = (useLocation().state as ComposeLinkState | null)?.composeTo;
+  const [showCompose, setShowCompose] = useState(Boolean(composeTo));
   const feedback = { setError: setActionError, setSuccess: setActionSuccess };
 
   const mailbox = useMailbox(feedback);
-  const attachmentPreview = useAttachmentPreview();
+  const attachmentPreview = useFilePreview();
   const compose = useCompose({
     ...feedback,
     open: showCompose,
+    initialRecipient: composeTo,
     userType: (userType as MailRole | null) ?? null,
     onDone: (savedTo) => {
       setShowCompose(false);
@@ -112,7 +114,7 @@ export function MailboxView({ title, subtitle, canModerate = false, supportInbox
                 attachments.length > 0 && (
                   <MessageAttachments
                     attachments={attachments}
-                    loadingId={attachmentPreview.loadingId}
+                    loadingLink={attachmentPreview.loadingLink}
                     error={attachmentPreview.error}
                     onPreview={attachmentPreview.open}
                   />
@@ -142,11 +144,7 @@ export function MailboxView({ title, subtitle, canModerate = false, supportInbox
         </section>
       )}
 
-      <AttachmentPreviewDialog
-        preview={attachmentPreview.preview}
-        kind={attachmentPreview.kind}
-        onClose={attachmentPreview.close}
-      />
+      <FilePreviewDialog preview={attachmentPreview.preview} onClose={attachmentPreview.close} />
     </div>
   );
 }

@@ -25,7 +25,9 @@ function exampleApplication(now: number): StudentApplication {
     type: 'status' as const, status, actor: 'company' as const, message: null, slot: null, at: at(days),
   });
   return {
-    id: 'example', status: 'accepted', body: null, appliedAt: at(30), updatedAt: at(3), interviews: [], mentorsAtCompany: 0,
+    id: 'example', status: 'accepted', body: null,
+    cv: null,
+    portfolioUrl: null, appliedAt: at(30), updatedAt: at(3), interviews: [], mentorsAtCompany: 0,
     events: [event('pending', 30), event('reviewing', 24), event('shortlisted', 17), event('interview', 10), event('accepted', 3)],
     offer: { id: '', title: '', type: 'PFE', start: null, end: null },
     company: null,

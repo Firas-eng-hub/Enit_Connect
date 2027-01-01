@@ -1,10 +1,3 @@
-export { useStudentDocuments, type StudentDocumentsModel } from './model/useStudentDocuments';
-export { DocumentsHeader } from './ui/DocumentsHeader';
-export { UploadDropzone } from './ui/UploadDropzone';
-export { DocumentsSidebar } from './ui/DocumentsSidebar';
-export { DocumentsBreadcrumb } from './ui/DocumentsBreadcrumb';
-export { DocumentsFilters } from './ui/DocumentsFilters';
-export { DocumentsTable } from './ui/DocumentsTable';
-export { ShareDialog } from './ui/ShareDialog';
-export { VersionsDialog } from './ui/VersionsDialog';
-export { PreviewDialog } from './ui/PreviewDialog';
+export { DocumentRow } from './ui/DocumentRow';
+export { StorageMeter } from './ui/StorageMeter';
+export { UploadArea } from './ui/UploadArea';

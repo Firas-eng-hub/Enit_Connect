@@ -1,3 +1,4 @@
+import type { StoredFile } from '@/entities/document';
 import type { OfferType } from '@/entities/offer/types';
 
 /** Stages in order. "pending" means sent and not opened yet. */
@@ -44,6 +45,9 @@ interface ApplicationBase {
   id: string;
   status: ApplicationStatus;
   body: string | null;
+  /** The CV exactly as it was sent, even if the student changed or deleted it since. */
+  cv: StoredFile | null;
+  portfolioUrl: string | null;
   appliedAt: string;
   updatedAt: string;
   events: ApplicationEvent[];
@@ -85,6 +89,13 @@ export interface OfferPipeline {
 }
 
 export type CompanyStatus = Exclude<ApplicationStatus, 'pending' | 'withdrawn'>;
+
+export interface NewApplication {
+  offerId: string;
+  body: string;
+  cvId?: string;
+  portfolioUrl?: string;
+}
 
 export interface InterviewProposal {
   mode: InterviewMode;

@@ -6,6 +6,8 @@ const { verifySignUp } = require("../middlewares");
 const { authJwt } = require("../middlewares");
 const { validation } = require("../middlewares");
 const controller = require("../controllers/student.controller");
+const documents = require("../controllers/studentDocument.controller");
+const resources = require("../controllers/resource.controller");
 const notifications = require("../controllers/notification.controller");
 const studentMap = require("../controllers/studentMap.controller");
 const storage = require('../helpers/storage');
@@ -51,36 +53,16 @@ router.get("/filter", authJwt.verifyAccount, controller.getByFilters);
 router.get("/find", authJwt.verifyAccount, controller.getByName);
 //Upload picture
 router.post("/upload/:id", authJwt.verifyToken, authJwt.isStudent, storage, controller.updatePicture);
-//Add folder
-router.post('/folder', authJwt.verifyToken, authJwt.isStudent, controller.createFolder);
-//Get documents
-router.get('/documents', authJwt.verifyToken, authJwt.isStudent, controller.listDocuments);
-//Upload document
-router.post('/documents/upload', authJwt.verifyToken, authJwt.isStudent, savedoc, controller.uploadDocument);
-//Create folder
-router.post('/documents/folders', authJwt.verifyToken, authJwt.isStudent, controller.createDocumentFolder);
-//Update document metadata
-router.patch('/documents/:id', authJwt.verifyToken, authJwt.isStudent, controller.updateDocumentMeta);
-router.patch('/documents/:id/pin', authJwt.verifyToken, authJwt.isStudent, controller.updateDocumentPin);
-router.post('/documents/:id/open', authJwt.verifyToken, authJwt.isStudent, controller.markDocumentOpened);
-//Delete document
-router.delete('/documents/:id', authJwt.verifyToken, authJwt.isStudent, controller.deleteDocumentById);
-//Versioning
-router.post('/documents/:id/replace', authJwt.verifyToken, authJwt.isStudent, savedoc, controller.replaceDocumentFile);
-router.get('/documents/:id/versions', authJwt.verifyToken, authJwt.isStudent, controller.listDocumentVersions);
-router.get('/documents/:id/versions/:versionId/file', authJwt.verifyToken, authJwt.isStudent, controller.downloadDocumentVersion);
-router.post('/documents/:id/versions/:versionId/restore', authJwt.verifyToken, authJwt.isStudent, controller.restoreDocumentVersion);
-//Batch actions
-router.post('/documents/batch-delete', authJwt.verifyToken, authJwt.isStudent, controller.batchDeleteDocuments);
-router.post('/documents/batch-download', authJwt.verifyToken, authJwt.isStudent, controller.batchDownloadDocuments);
-//Sharing
-router.post('/documents/:id/share', authJwt.verifyToken, authJwt.isStudent, controller.shareDocument);
-router.get('/documents/:id/shares', authJwt.verifyToken, authJwt.isStudent, controller.listDocumentShares);
-router.patch('/documents/shares/:id/revoke', authJwt.verifyToken, authJwt.isStudent, controller.revokeDocumentShare);
-router.get('/documents/shared', authJwt.verifyToken, authJwt.isStudent, controller.listSharedDocuments);
-//Requests
-router.get('/document-requests', authJwt.verifyToken, authJwt.isStudent, controller.listDocumentRequests);
-router.patch('/document-requests/:id', authJwt.verifyToken, authJwt.isStudent, controller.updateDocumentRequestStatus);
+//My documents
+const student = [authJwt.verifyToken, authJwt.isStudent];
+const byId = validation.validate(validation.schemas.uuidParam, 'params');
+router.get('/documents', ...student, documents.list);
+router.post('/documents', ...student, savedoc, documents.upload);
+router.patch('/documents/:id', ...student, byId, validation.validate(validation.schemas.renameDocument), documents.rename);
+router.post('/documents/:id/file', ...student, byId, savedoc, documents.replace);
+router.delete('/documents/:id', ...student, byId, documents.remove);
+//Files published by admins
+router.get('/resources', ...student, resources.listForStudents);
 //Get compnies info
 router.post('/companiesinfo', authJwt.verifyAccount, controller.companiesInfo);
 // Add Candidacy

@@ -289,22 +289,12 @@ const updateOfferSchema = Joi.object({
 // Document Validation Schemas
 // ============================================
 
-const createDocumentSchema = Joi.object({
-  title: Joi.string().min(1).max(255).trim().required(),
-  description: Joi.string().max(1000).trim(),
-  category: Joi.string().max(100).trim(),
-  tags: Joi.array().items(Joi.string().max(50).trim()).max(20),
-  access_level: Joi.string().valid('private', 'shared', 'public').default('private'),
-  emplacement: Joi.string().max(500).trim(),
+const renameDocumentSchema = Joi.object({
+  title: Joi.string().trim().min(1).max(255).required(),
 }).messages(customMessages);
 
-const updateDocumentSchema = Joi.object({
-  title: Joi.string().min(1).max(255).trim(),
-  description: Joi.string().max(1000).trim(),
-  category: Joi.string().max(100).trim(),
-  tags: Joi.array().items(Joi.string().max(50).trim()).max(20),
-  access_level: Joi.string().valid('private', 'shared', 'public'),
-  pinned: Joi.boolean(),
+const documentAudienceSchema = Joi.object({
+  accessLevel: Joi.string().valid('private', 'students', 'companies', 'everyone').required(),
 }).messages(customMessages);
 
 // ============================================
@@ -566,8 +556,8 @@ module.exports = {
     updateOffer: updateOfferSchema,
 
     // Documents
-    createDocument: createDocumentSchema,
-    updateDocument: updateDocumentSchema,
+    renameDocument: renameDocumentSchema,
+    documentAudience: documentAudienceSchema,
 
     // News
     createNews: createNewsSchema,

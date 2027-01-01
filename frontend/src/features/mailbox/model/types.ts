@@ -1,3 +1,5 @@
+import type { StoredFile } from '@/entities/document';
+
 export type MailFolder = 'inbox' | 'sent' | 'drafts' | 'favorites';
 export type MailRole = 'student' | 'company' | 'admin';
 export type RecipientRole = MailRole | 'group';
@@ -10,20 +12,8 @@ export interface MailUser {
   email: string | null;
 }
 
-export interface MailAttachment {
+export interface MailAttachment extends StoredFile {
   documentId: string;
-  title: string;
-  link: string;
-  extension?: string | null;
-  mimeType?: string | null;
-  sizeBytes?: number | null;
-}
-
-export interface AttachmentPreview {
-  title: string;
-  url: string;
-  mimeType: string;
-  extension: string;
 }
 
 export interface MailItem {
@@ -52,16 +42,13 @@ export interface RecipientOption {
   status?: string | null;
 }
 
-export interface ComposeAttachmentOption {
-  id: string;
-  title: string;
-  extension?: string | null;
-  category?: string | null;
-  tags?: string[];
-}
-
 /** Shared feedback channel so every part of the mailbox reports to one banner. */
 export interface MailFeedback {
   setError: (message: string | null) => void;
   setSuccess: (message: string | null) => void;
+}
+
+/** Router state of a link that opens the mailbox with a new message to someone. */
+export interface ComposeLinkState {
+  composeTo: RecipientOption;
 }

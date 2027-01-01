@@ -6,7 +6,7 @@ const nav = {
     offers: 'Browse offers', companies: 'Browse companies',
     candidacies: 'Candidacies', analytics: 'Analytics',
     dashboard: 'Dashboard', logout: 'Logout',
-    documents: 'My documents', partners: 'Partners',
+    documents: 'My documents', resources: 'Resources', partners: 'Partners',
     users: 'All users', addUsers: 'Add users', support: 'Support inbox',
     _main: 'Main', _career: 'Career', _recruitment: 'Recruitment',
     _overview: 'Overview', _userMgmt: 'User management', _content: 'Content',

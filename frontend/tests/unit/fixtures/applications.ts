@@ -29,6 +29,8 @@ export const application = (more: Partial<StudentApplication> = {}): StudentAppl
     id: 'application-1',
     status: events[events.length - 1].status,
     body: 'Hello',
+    cv: null,
+    portfolioUrl: null,
     appliedAt: events[0].at,
     updatedAt: events[events.length - 1].at,
     interviews: [],
@@ -41,9 +43,9 @@ export const application = (more: Partial<StudentApplication> = {}): StudentAppl
 };
 
 export const companyApplication = (more: Partial<CompanyApplication> = {}): CompanyApplication => {
-  const { id, status, body, appliedAt, updatedAt, interviews, events } = application(more as Partial<StudentApplication>);
+  const { id, status, body, cv, portfolioUrl, appliedAt, updatedAt, interviews, events } = application(more as Partial<StudentApplication>);
   return {
-    id, status, body, appliedAt, updatedAt, interviews, events,
+    id, status, body, cv, portfolioUrl, appliedAt, updatedAt, interviews, events,
     applicant: {
       id: 'student-1', deleted: false, firstname: 'Amira', lastname: 'Ben Salah', type: 'Student', class: '3rd CS 1',
       promotion: '2027', picture: null, email: 'amira@example.com', phone: null, city: 'Tunis', country: null,

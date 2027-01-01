@@ -28,7 +28,7 @@ export function useMyApplicationChange<Input>(change: (input: Input) => Promise<
 export function useApply() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ offerId, body }: { offerId: string; body: string }) => applicationApi.apply(offerId, body),
+    mutationFn: applicationApi.apply,
     onSettled: () => queryClient.invalidateQueries({ queryKey: MINE, exact: true }),
   });
 }

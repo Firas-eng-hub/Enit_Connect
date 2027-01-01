@@ -6,8 +6,6 @@ const fs = require('fs');
 const path = require('path');
 const request = require('supertest');
 
-// ESM-only dependency that Jest's CommonJS runtime cannot load; not used by these requests.
-jest.mock('archiver', () => jest.fn());
 
 process.env.DATABASE_URL = process.env.DATABASE_URL || 'postgres://test:test@127.0.0.1:1/test';
 

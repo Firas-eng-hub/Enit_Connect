@@ -6,6 +6,7 @@ const { verifySignUp } = require("../middlewares");
 const { authJwt } = require("../middlewares");
 const { validation } = require("../middlewares");
 const { company, offer } = require("../controllers");
+const resources = require("../controllers/resource.controller");
 const notifications = require("../controllers/notification.controller");
 const storage = require('../helpers/storage');
 const { verifyLimiter } = require("../middlewares/rateLimiters");
@@ -51,10 +52,7 @@ router.delete("/:id", authJwt.verifyToken, authJwt.isCompany, validation.validat
 router.get("/:id/offers", authJwt.verifyAccount, validation.validate(validation.schemas.uuidParam, 'params'), offer.getCompanyOffers);
 //Get User info with UUID validation
 router.get("/user/:id", authJwt.verifyAccount, validation.validate(validation.schemas.uuidParam, 'params'), company.getUserInfo);
-//Shared documents
-router.get("/documents/shared", authJwt.verifyToken, authJwt.isCompany, company.listSharedDocuments);
-//Document requests
-router.post("/document-requests", authJwt.verifyToken, authJwt.isCompany, company.createDocumentRequest);
-router.get("/document-requests", authJwt.verifyToken, authJwt.isCompany, company.listDocumentRequests);
+//Files published by admins
+router.get("/resources", authJwt.verifyToken, authJwt.isCompany, resources.listForCompanies);
 
 module.exports = router;

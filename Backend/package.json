@@ -25,7 +25,6 @@
   "license": "ISC",
   "dependencies": {
     "@vercel/functions": "^4.0.5",
-    "archiver": "^8.0.0",
     "bcrypt": "^6.0.0",
     "body-parser": "^1.20.2",
     "capitalize": "^2.0.4",
@@ -45,7 +44,6 @@
     "nodemailer": "^10.5.0",
     "pg": "^8.23.1",
     "pug": "^3.0.4",
-    "sharp": "^0.35.5",
     "string-similarity": "^4.0.4"
   },
   "devDependencies": {
