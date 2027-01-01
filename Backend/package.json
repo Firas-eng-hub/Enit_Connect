@@ -31,7 +31,6 @@
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
-    "email-templates": "^13.0.1",
     "express": "^4.22.3",
     "express-rate-limit": "^7.5.1",
     "express-trimmer": "^0.0.3",
@@ -52,10 +51,5 @@
     "nodemon": "^3.1.9",
     "pg-mem": "^3.0.5",
     "supertest": "^6.3.3"
-  },
-  "overrides": {
-    "email-templates": {
-      "nodemailer": "$nodemailer"
-    }
   }
 }
