@@ -24,7 +24,7 @@ import addUsers from './addUsers';
 import partnersAdmin from './partnersAdmin';
 import messagesAdmin from './messagesAdmin';
 import search from './search';
-import adminDocs from './adminDocs';
+import resources from './resources';
 import pagesMisc from './pagesMisc';
 import pagination from './pagination';
 import dashboard from './dashboard';
@@ -63,7 +63,7 @@ const fr = {
     partnersAdmin,
     messagesAdmin,
     search,
-    adminDocs,
+    resources,
     pagesMisc,
     pagination,
     dashboard,

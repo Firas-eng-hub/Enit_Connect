@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Building2, Mail, Search, Send } from 'lucide-react';
+import { documentApi, looksLikeCv, type StudentDocument } from '@/entities/document';
 import httpClient from '@/shared/api/httpClient';
 import { config } from '@/app/config/env';
 import { Alert } from '@/shared/ui/Alert';
@@ -27,19 +28,9 @@ type CompanyBrowseResponse = {
   };
 };
 
-type StudentDocument = {
-  id: string;
-  title: string;
-  category?: string | null;
-  tags?: string[];
-  extension?: string | null;
-};
-
 const MAX_ATTACHMENTS = 5;
 const COMPANY_PAGE_SIZE = 24;
 const MAX_COMPANY_QUERY_LENGTH = 200;
-const DOCUMENT_PAGE_SIZE = 50;
-const MAX_DOCUMENT_PAGES = 20;
 
 const resolveLogoUrl = (logo?: string | null) => {
   if (!logo) return null;
@@ -68,11 +59,6 @@ const resolveLogoUrl = (logo?: string | null) => {
     }
   }
   return trimmed;
-};
-
-const isLikelyCv = (doc: StudentDocument) => {
-  const haystack = `${doc.title} ${doc.category || ''} ${(doc.tags || []).join(' ')}`.toLowerCase();
-  return haystack.includes('cv') || haystack.includes('resume') || haystack.includes('curriculum');
 };
 
 export function BrowseCompaniesPage() {
@@ -159,35 +145,10 @@ export function BrowseCompaniesPage() {
   const fetchDocuments = async () => {
     setDocumentsLoading(true);
     try {
-      const allRows: StudentDocument[] = [];
-      const seen = new Set<string>();
-      for (let page = 1; page <= MAX_DOCUMENT_PAGES; page += 1) {
-        const response = await httpClient.get('/api/student/documents', {
-          params: {
-            type: 'file',
-            emplacement: 'root',
-            page,
-            pageSize: DOCUMENT_PAGE_SIZE,
-          },
-        });
-
-        const rows = (response.data?.items || []) as StudentDocument[];
-        rows.forEach((row) => {
-          if (!seen.has(row.id)) {
-            seen.add(row.id);
-            allRows.push(row);
-          }
-        });
-
-        const total = Number(response.data?.total || 0);
-        if (rows.length < DOCUMENT_PAGE_SIZE || allRows.length >= total) {
-          break;
-        }
-      }
-
+      const allRows = (await documentApi.listMine()).items.filter((doc) => !doc.quarantined);
       setDocuments(allRows);
 
-      const suggested = allRows.find(isLikelyCv);
+      const suggested = allRows.find(looksLikeCv);
       setSelectedDocumentIds(suggested?.id ? [suggested.id] : []);
     } catch {
       setDocuments([]);
@@ -204,8 +165,8 @@ export function BrowseCompaniesPage() {
 
   const sortedDocuments = useMemo(() => {
     return [...documents].sort((a, b) => {
-      const aScore = isLikelyCv(a) ? 0 : 1;
-      const bScore = isLikelyCv(b) ? 0 : 1;
+      const aScore = looksLikeCv(a) ? 0 : 1;
+      const bScore = looksLikeCv(b) ? 0 : 1;
       if (aScore !== bScore) return aScore - bScore;
       return a.title.localeCompare(b.title);
     });
@@ -422,7 +383,7 @@ export function BrowseCompaniesPage() {
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-gray-800 truncate">
                           {doc.title}
-                          {isLikelyCv(doc) ? ' (Suggested CV)' : ''}
+                          {looksLikeCv(doc) ? ' (Suggested CV)' : ''}
                         </p>
                         <p className="text-xs text-gray-500">
                           {doc.extension ? `.${doc.extension}` : 'document'}

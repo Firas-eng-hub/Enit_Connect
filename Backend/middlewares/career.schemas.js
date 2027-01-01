@@ -40,7 +40,8 @@ const buildCareerSchemas = ({ customMessages, emailSchema, passwordSchema, uuidS
 
     apply: Joi.object({
       body: requiredText(10000),
-      documents: Joi.array().items(Joi.string().max(500)).max(10),
+      cvId: uuidSchema.empty("", null),
+      portfolioUrl: Joi.string().trim().uri({ scheme: ["http", "https"] }).max(500).empty("", null),
     }),
     optionalMessage: Joi.object({ message: optionalText(2000) }),
     applicationStatus: Joi.object({

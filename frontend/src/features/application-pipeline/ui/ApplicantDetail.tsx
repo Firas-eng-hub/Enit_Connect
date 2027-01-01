@@ -12,7 +12,7 @@ import {
   type CompanyStatus,
   type InterviewProposal,
 } from '@/entities/application';
-import { Journal } from '@/features/application-tracker';
+import { ApplicationFiles, Journal } from '@/features/application-tracker';
 import { resolvePictureSrc } from '@/shared/lib/media';
 import { formatDate, getApiErrorMessage, joinParts } from '@/shared/lib/utils';
 import { Avatar } from '@/shared/ui/Avatar';
@@ -183,6 +183,8 @@ export function ApplicantDetail({ offerId, application, now, onBack }: Applicant
           </UserText>
           <p className="mt-3 text-sm text-muted-foreground">{t('pipeline.appliedOn', { date: formatDate(application.appliedAt) })}</p>
         </section>
+
+        <ApplicationFiles application={application} />
 
         {applicant.aboutme && (
           <section aria-labelledby="about-title">

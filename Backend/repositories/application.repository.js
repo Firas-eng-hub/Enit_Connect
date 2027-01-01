@@ -1,6 +1,7 @@
 const db = require("../db");
 const { randomUUID } = require("crypto");
 const { parseJson } = require("../utils/validation");
+const { describeCv } = require("./studentDocument.repository");
 
 // Stages of an application. "pending" is the stored name of "sent, not opened yet".
 const CLOSED_STATUSES = ["accepted", "rejected", "withdrawn"];
@@ -53,8 +54,11 @@ const findInterview = async (client, interviewId) => {
   return result.rows[0] || null;
 };
 
-/** Store an application. Returns `{ duplicate: true, id }` when a live one already exists. */
-const apply = async ({ offerId, studentId, body, documents, extra }) =>
+/**
+ * Store an application. Returns `{ duplicate: true, id }` when a live one already exists, or
+ * `{ error }` when the chosen CV can't be sent.
+ */
+const apply = async ({ offerId, studentId, body, cvId, extra }) =>
   db.withTransaction(async (client) => {
     // Locking the student makes a double click wait for the first request instead of racing it.
     await client.query("SELECT id FROM students WHERE id = $1 FOR UPDATE", [studentId]);
@@ -66,13 +70,16 @@ const apply = async ({ offerId, studentId, body, documents, extra }) =>
     );
     if (existing.rows.length) return { duplicate: true, id: existing.rows[0].id };
 
+    const chosen = cvId ? await describeCv(client, studentId, cvId) : null;
+    if (chosen?.error) return { error: chosen.error };
+
     const id = randomUUID();
     await client.query(
       `INSERT INTO offer_candidacies (
          id, offer_id, source_key, source_index, student_id, body, status, created_at, documents, extra
        )
        VALUES ($1,$2,$3,(SELECT COUNT(*) FROM offer_candidacies WHERE offer_id = $2),$4,$5,'pending',now(),$6,$7)`,
-      [id, offerId, randomUUID(), studentId, body, toJson(documents || []), toJson(extra || {})]
+      [id, offerId, randomUUID(), studentId, body, toJson(chosen ? [chosen.cv] : []), toJson(extra || {})]
     );
     await addEvent(client, { candidacyId: id, type: "applied", status: "pending", actorType: "student" });
     return { duplicate: false, id };

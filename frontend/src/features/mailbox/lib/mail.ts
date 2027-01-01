@@ -1,6 +1,5 @@
 import { Archive, Inbox, Send, Star } from 'lucide-react';
-import { config } from '@/app/config/env';
-import type { MailAttachment, MailFolder, MailItem, RecipientOption } from '../model/types';
+import type { MailFolder, MailItem, RecipientOption } from '../model/types';
 
 export const FOLDERS: Array<{ key: MailFolder; icon: typeof Inbox }> = [
   { key: 'inbox', icon: Inbox },
@@ -10,8 +9,6 @@ export const FOLDERS: Array<{ key: MailFolder; icon: typeof Inbox }> = [
 ];
 
 export const MAX_COMPOSE_ATTACHMENTS = 5;
-export const COMPOSE_ATTACHMENT_PAGE_SIZE = 50;
-export const COMPOSE_ATTACHMENT_MAX_PAGES = 20;
 
 export const recipientKey = (recipient: Pick<RecipientOption, 'type' | 'id'>) =>
   `${recipient.type}:${recipient.id}`;
@@ -24,25 +21,6 @@ export const dedupeRecipients = (rows: RecipientOption[]) => {
     seen.add(key);
     return true;
   });
-};
-
-export const resolveFileUrl = (link?: string | null) => {
-  if (!link) return null;
-  if (link.startsWith('http://') || link.startsWith('https://')) return link;
-  if (link.startsWith('/uploads')) return config.apiUrl ? `${config.apiUrl}${link}` : link;
-  if (link.startsWith('uploads/')) return config.apiUrl ? `${config.apiUrl}/${link}` : `/${link}`;
-  return link;
-};
-
-const normalizeExtension = (extension?: string | null) =>
-  String(extension || '').trim().toLowerCase().replace(/^\./, '');
-
-export const resolveAttachmentExtension = (attachment: MailAttachment) => {
-  const explicit = normalizeExtension(attachment.extension);
-  if (explicit) return explicit;
-  const lastSegment = String(attachment.link || '').split('?')[0].split('/').pop() || '';
-  const parts = lastSegment.split('.');
-  return parts.length < 2 ? '' : normalizeExtension(parts.pop());
 };
 
 export const matchesActiveFolder = (item: MailItem, activeFolder: MailFolder) =>

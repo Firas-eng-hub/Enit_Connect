@@ -13,9 +13,6 @@ const {
   notificationRepository,
   adminRepository,
   refreshTokenRepository,
-  documentRepository,
-  documentAccessRepository,
-  documentRequestRepository,
 } = require("../repositories");
 const { isUuid, pickAllowed } = require("../utils/validation");
 
@@ -290,75 +287,6 @@ exports.resendVerificationCode = async (req, res) => {
   } catch (err) {
     console.error("Resend company verification failed:", err);
     return res.status(500).send({ message: "Unable to resend verification code." });
-  }
-};
-
-exports.listSharedDocuments = async (req, res) => {
-  try {
-    if (!isUuid(req.id)) {
-      return res.status(401).send({ message: "Unauthorized!" });
-    }
-
-    const docs = await documentAccessRepository.listSharedDocumentsByUser({
-      userId: req.id,
-      userType: "company",
-    });
-
-    res.status(200).send(docs.map(documentRepository.mapDocumentRow));
-  } catch (err) {
-    console.error("List shared documents failed:", err);
-    res.status(500).send({ message: "Failed to fetch shared documents." });
-  }
-};
-
-exports.createDocumentRequest = async (req, res) => {
-  try {
-    if (!isUuid(req.id)) {
-      return res.status(401).send({ message: "Unauthorized!" });
-    }
-
-    const studentId = req.body.studentId;
-    if (!isUuid(studentId)) {
-      return res.status(400).send({ message: "Invalid student id." });
-    }
-
-    const title = (req.body.title || "").trim();
-    if (!title) {
-      return res.status(400).send({ message: "Request title is required." });
-    }
-
-    const request = await documentRequestRepository.createRequest({
-      requesterId: req.id,
-      requesterType: "company",
-      targetId: studentId,
-      targetType: "student",
-      title,
-      message: req.body.message || null,
-      dueDate: req.body.dueDate || null,
-    });
-
-    res.status(201).send(request);
-  } catch (err) {
-    console.error("Create document request failed:", err);
-    res.status(500).send({ message: "Failed to create request." });
-  }
-};
-
-exports.listDocumentRequests = async (req, res) => {
-  try {
-    if (!isUuid(req.id)) {
-      return res.status(401).send({ message: "Unauthorized!" });
-    }
-
-    const requests = await documentRequestRepository.listByRequester({
-      requesterId: req.id,
-      requesterType: "company",
-    });
-
-    res.status(200).send(requests);
-  } catch (err) {
-    console.error("List requests failed:", err);
-    res.status(500).send({ message: "Failed to fetch requests." });
   }
 };
 

@@ -1,6 +1,5 @@
 /**
- * Document file helpers: link -> disk path resolution, fresh names on restore,
- * and owner-only version download links.
+ * Document file helpers: link -> disk path resolution, upload description and cleanup.
  */
 const fs = require('fs');
 const path = require('path');
@@ -44,39 +43,31 @@ describe('document-files helper', () => {
     });
   });
 
-  describe('copyToNewUpload', () => {
-    it('copies into a fresh unguessable file name with the same extension', () => {
-      fs.mkdirSync(LEGACY_VERSIONS_DIR, { recursive: true });
-      const source = path.join(LEGACY_VERSIONS_DIR, `jest-src-${Date.now()}.pdf`);
-      fs.writeFileSync(source, 'version-1');
-      const created = [];
-      try {
-        created.push(documentFiles.copyToNewUpload(source));
-        created.push(documentFiles.copyToNewUpload(source));
-        expect(created[0]).toMatch(/^file-[0-9a-f-]{36}\.pdf$/);
-        expect(fs.readFileSync(path.join(UPLOADS_DIR, created[0]), 'utf8')).toBe('version-1');
-        expect(created[1]).not.toBe(created[0]);
-      } finally {
-        created.forEach((name) => documentFiles.safeUnlinkPath(path.join(UPLOADS_DIR, name)));
-        fs.unlinkSync(source);
-      }
+  describe('describeUpload', () => {
+    it('takes the extension from the stored name, not from what the browser sent', () => {
+      process.env.FILE_BASE_URL = 'https://api.example/';
+      expect(
+        documentFiles.describeUpload({
+          filename: 'file-abc.pdf',
+          originalname: 'cv.exe',
+          mimetype: 'application/pdf',
+          size: 12,
+        })
+      ).toEqual({
+        link: 'https://api.example/uploads/file-abc.pdf',
+        extension: 'pdf',
+        mimeType: 'application/pdf',
+        size: '12',
+        sizeBytes: 12,
+      });
     });
   });
 
-  describe('version download links', () => {
-    it('points at the authenticated API endpoint, not at /uploads', () => {
-      process.env.BASE_URL = 'https://api.example/';
-      const link = documentFiles.buildVersionDownloadLink('student', 'doc-id', 'ver-id');
-      expect(link).toBe('https://api.example/api/student/documents/doc-id/versions/ver-id/file');
-    });
-
-    it('builds a safe download name', () => {
-      const name = documentFiles.buildVersionDownloadName(
-        { title: 'My "CV"/final.pdf' },
-        { version: 2 },
-        '/x/file-abc.pdf'
-      );
-      expect(name).toBe('My _CV_final-v2.pdf');
-    });
+  it('removes files by link and ignores missing ones', () => {
+    fs.mkdirSync(LEGACY_VERSIONS_DIR, { recursive: true });
+    const name = `jest-${Date.now()}.pdf`;
+    fs.writeFileSync(path.join(LEGACY_VERSIONS_DIR, name), 'old version');
+    documentFiles.removeFiles([`/uploads/versions/${name}`, '/uploads/not-there.pdf', null]);
+    expect(fs.existsSync(path.join(LEGACY_VERSIONS_DIR, name))).toBe(false);
   });
 });

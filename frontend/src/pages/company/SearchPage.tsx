@@ -1,11 +1,11 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Search as SearchIcon, User, GraduationCap, Calendar, FileText, Send } from 'lucide-react';
+import { Search as SearchIcon, User, GraduationCap, Calendar, Mail } from 'lucide-react';
 import httpClient from '@/shared/api/httpClient';
 import type { Student } from '@/entities/student/types';
+import type { ComposeLinkState } from '@/features/mailbox/model/types';
 import { Button } from '@/shared/ui/Button';
-import { Alert } from '@/shared/ui/Alert';
-import { Dialog, DialogFooter } from '@/shared/ui/Dialog';
 import { resolvePictureSrc } from '@/shared/lib/media';
 
 // Must match the backend default page size for /api/student/filter.
@@ -15,6 +15,10 @@ type FilterParams = { country?: string; city?: string; promotion?: string; class
 
 const normalizeStudents = (rows: (Student & { id?: string })[]): Student[] =>
   rows.map((student) => ({ ...student, _id: student._id ?? student.id ?? '' }));
+
+const composeTo = (student: Student): ComposeLinkState => ({
+  composeTo: { id: student._id, type: 'student', name: `${student.firstname} ${student.lastname}`, email: '' },
+});
 
 export function SearchPage() {
   const { t } = useTranslation();
@@ -30,21 +34,6 @@ export function SearchPage() {
   const [filterParams, setFilterParams] = useState<FilterParams | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [requestStudent, setRequestStudent] = useState<Student | null>(null);
-  const [requestForm, setRequestForm] = useState({ title: '', message: '', dueDate: '' });
-  const [requestError, setRequestError] = useState<string | null>(null);
-  const [requestSuccess, setRequestSuccess] = useState<string | null>(null);
-  const [isRequesting, setIsRequesting] = useState(false);
-
-  const getErrorMessage = (err: unknown, fallback: string) => {
-    if (err && typeof err === 'object') {
-      const response = (err as { response?: { data?: { message?: string } } }).response;
-      const message = response?.data?.message;
-      if (typeof message === 'string' && message.trim()) return message;
-    }
-    if (err instanceof Error && err.message) return err.message;
-    return fallback;
-  };
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -92,43 +81,6 @@ export function SearchPage() {
       console.error('Load more failed:', err);
     } finally {
       setLoadingMore(false);
-    }
-  };
-
-  const handleOpenRequest = (student: Student) => {
-    setRequestStudent(student);
-    setRequestForm({
-      title: t('search.defaultRequestTitle', { name: `${student.firstname} ${student.lastname}` }),
-      message: '',
-      dueDate: '',
-    });
-    setRequestError(null);
-    setRequestSuccess(null);
-  };
-
-  const handleSendRequest = async () => {
-    if (!requestStudent) return;
-    if (!requestForm.title.trim()) {
-      setRequestError(t('search.requestTitleRequired'));
-      return;
-    }
-
-    setIsRequesting(true);
-    setRequestError(null);
-    setRequestSuccess(null);
-
-    try {
-      await httpClient.post('/api/company/document-requests', {
-        studentId: requestStudent._id,
-        title: requestForm.title,
-        message: requestForm.message,
-        dueDate: requestForm.dueDate || undefined,
-      });
-      setRequestSuccess(t('search.requestSent'));
-    } catch (err: unknown) {
-      setRequestError(getErrorMessage(err, t('search.requestFailed')));
-    } finally {
-      setIsRequesting(false);
     }
   };
 
@@ -270,14 +222,14 @@ export function SearchPage() {
                     )}
                   </div>
 
-                  <div className="mt-4 flex items-center gap-2">
-                    <Button size="sm" variant="secondary" onClick={() => handleOpenRequest(student)}>
-                      <span className="inline-flex items-center gap-2">
-                        <FileText className="w-4 h-4" />
-                        {t('search.requestDocuments')}
-                      </span>
-                    </Button>
-                  </div>
+                  <Link
+                    to="/company/mail"
+                    state={composeTo(student)}
+                    className="mt-4 inline-flex h-8 items-center gap-1.5 rounded-md border border-neutral-300 bg-surface px-3 text-sm font-medium text-ink hover:border-neutral-400 hover:bg-canvas"
+                  >
+                    <Mail className="h-4 w-4" aria-hidden="true" />
+                    {t('search.sendMessage')}
+                  </Link>
                 </div>
               ))}
             </div>
@@ -300,64 +252,6 @@ export function SearchPage() {
           <p className="text-gray-500">{t('search.enterKeywords')}</p>
         </div>
       )}
-
-      <Dialog
-        open={Boolean(requestStudent)}
-        onClose={() => setRequestStudent(null)}
-        title={t('search.requestDocuments')}
-        description={t('search.requestDesc')}
-        size="lg"
-      >
-        <div className="space-y-4">
-          {requestError && (
-            <Alert variant="danger" className="text-sm rounded-xl">
-              {requestError}
-            </Alert>
-          )}
-          {requestSuccess && (
-            <Alert variant="success" className="text-sm rounded-xl">
-              {requestSuccess}
-            </Alert>
-          )}
-          <div>
-            <label className="text-sm font-semibold text-gray-700">{t('search.requestTitleField')}</label>
-            <input
-              value={requestForm.title}
-              onChange={(event) => setRequestForm((prev) => ({ ...prev, title: event.target.value }))}
-              className="mt-2 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm font-medium text-gray-700"
-            />
-          </div>
-          <div>
-            <label className="text-sm font-semibold text-gray-700">{t('search.message')}</label>
-            <textarea
-              value={requestForm.message}
-              onChange={(event) => setRequestForm((prev) => ({ ...prev, message: event.target.value }))}
-              rows={4}
-              className="mt-2 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm font-medium text-gray-700"
-            />
-          </div>
-          <div>
-            <label className="text-sm font-semibold text-gray-700">{t('search.dueDate')}</label>
-            <input
-              type="date"
-              value={requestForm.dueDate}
-              onChange={(event) => setRequestForm((prev) => ({ ...prev, dueDate: event.target.value }))}
-              className="mt-2 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm font-medium text-gray-700"
-            />
-          </div>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setRequestStudent(null)}>
-            {t('search.close')}
-          </Button>
-          <Button onClick={handleSendRequest} isLoading={isRequesting}>
-            <span className="inline-flex items-center gap-2">
-              <Send className="w-4 h-4" />
-              {t('search.sendRequest')}
-            </span>
-          </Button>
-        </DialogFooter>
-      </Dialog>
     </div>
   );
 }

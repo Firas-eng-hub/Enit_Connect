@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Home, User, FileText, Briefcase, Search, Mail, Building2, MessagesSquare, PenLine, Plane, Route } from 'lucide-react';
+import { Home, User, FileText, Briefcase, Search, Mail, Building2, MessagesSquare, PenLine, Plane, Route, FolderOpen } from 'lucide-react';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { Topbar } from '@/widgets/navbars/Topbar';
 import { Sidebar, type SidebarSection } from '@/widgets/sidebars/Sidebar';
@@ -30,6 +30,7 @@ export function StudentLayout() {
         ...(user?.canEditPrograms ? [{ path: '/user/programs-editor', label: t('nav.editPrograms'), icon: PenLine }] : []),
         { path: '/user/search', label: t('nav.search'), icon: Search },
         { path: '/user/documents', label: t('nav.documents'), icon: FileText },
+        { path: '/user/resources', label: t('nav.resources'), icon: FolderOpen },
         { path: '/user/mail', label: t('nav.mail'), icon: Mail },
       ],
     },

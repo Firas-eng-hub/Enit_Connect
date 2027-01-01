@@ -173,8 +173,8 @@ frontend/src/
 | Company Controller | ✅ Complete | CRUD, search, logo upload |
 | Offer Controller | ✅ Complete | CRUD, candidacies |
 | Admin Controller | ✅ Complete | User management, email, search |
-| Admin Documents Controller | ✅ Complete | Document management, folders, bulk actions |
-| Document Controller | ✅ Complete | Shared links, access control |
+| Student Document Controller | ✅ Complete | My documents: upload, rename, replace, delete, limits |
+| Resource Controller | ✅ Complete | Files admins publish for students and companies |
 | Notification Controller | ✅ Complete | CRUD, unread counts |
 
 ### Repositories (Data Access Layer)
@@ -185,11 +185,9 @@ frontend/src/
 | student.repository.js | ✅ Complete | Student CRUD |
 | company.repository.js | ✅ Complete | Company CRUD |
 | offer.repository.js | ✅ Complete | Offers & candidacies |
-| document.repository.js | ✅ Complete | Document metadata |
-| documentAccess.repository.js | ✅ Complete | Access control |
-| documentShare.repository.js | ✅ Complete | Share links |
-| documentRequest.repository.js | ✅ Complete | Document requests |
-| documentVersion.repository.js | ✅ Complete | Versioning |
+| document.repository.js | ✅ Complete | Document rows, admin files and audiences |
+| studentDocument.repository.js | ✅ Complete | Student files, limits, CV of an application |
+| documentVersion.repository.js | ✅ Complete | Cleans up versions kept by the old document feature |
 | documentAudit.repository.js | ✅ Complete | Audit logging |
 | news.repository.js | ✅ Complete | News articles |
 | message.repository.js | ✅ Complete | Contact messages |
@@ -214,7 +212,8 @@ frontend/src/
 - ✅ `GET /api/student/search` - Search students
 - ✅ `POST /api/student/apply/:offerId` - Apply to offer
 - ✅ `GET /api/student/notifications` - Get notifications
-- ✅ Document management endpoints (CRUD, versions, sharing)
+- ✅ `/api/student/documents` - My documents (list, upload, rename, replace, delete)
+- ✅ `GET /api/student/resources` - Files published for students
 
 #### Company Routes (`/api/company`)
 - ✅ `POST /api/company/signup` - Register
@@ -224,7 +223,7 @@ frontend/src/
 - ✅ `PATCH /api/company/update` - Update profile
 - ✅ `POST /api/company/upload/:id` - Upload logo
 - ✅ `GET /api/company/notifications` - Get notifications
-- ✅ Document request endpoints
+- ✅ `GET /api/company/resources` - Files published for companies
 
 #### Offer Routes (`/api/offers`)
 - ✅ `GET /api/offers` - List all offers
@@ -246,7 +245,7 @@ frontend/src/
 - ✅ `POST /api/admin/news` - Create news
 - ✅ `DELETE /api/admin/news/:id` - Delete news
 - ✅ `POST /api/admin/contact` - Send email
-- ✅ Document management (folders, bulk actions, sharing, versions)
+- ✅ `/api/admin/documents` - Resources (list, publish, audience, delete)
 
 ---
 
@@ -404,10 +403,10 @@ frontend/src/
 | Table | Purpose | Status |
 |-------|---------|--------|
 | `documents` | Document metadata | ✅ Complete |
-| `document_versions` | Version history | ✅ Complete |
-| `document_access` | Access control | ✅ Complete |
-| `document_shares` | Share links | ✅ Complete |
-| `document_requests` | Document requests | ✅ Complete |
+| `document_versions` | Old version history, no longer written | Unused |
+| `document_access` | Old access control | Unused |
+| `document_shares` | Old share links | Unused |
+| `document_requests` | Old document requests | Unused |
 | `document_audit_logs` | Audit trail | ✅ Complete |
 
 ### Database Migrations

@@ -73,7 +73,7 @@ const spies = {
   updateOffer: jest.fn(async () => ownOffer),
   deleteOffer: jest.fn(async () => true),
   createPost: jest.fn(async () => ({ id: "post-1" })),
-  createDocument: jest.fn(async () => ({ id: "doc-1" })),
+  apply: jest.fn(async () => ({ id: "application-1" })),
   searchByKey: jest.fn(async () => []),
   listAll: jest.fn(async () => [student]),
   // Full fixture rows (password hash included) so the response mappers are what strips PII.
@@ -155,11 +155,8 @@ const buildRepositories = () => ({
   offerViewRepository: { recordView: jest.fn(async () => ({})) },
   documentRepository: {
     listByIds: jest.fn(async () => []),
-    createDocument: spies.createDocument,
   },
-  documentAccessRepository: { listSharedDocumentsByUser: jest.fn(async () => []) },
-  documentShareRepository: {},
-  documentRequestRepository: {},
+  studentDocumentRepository: {},
   documentVersionRepository: {},
   documentAuditRepository: { createLog: jest.fn(async () => ({})) },
   newsRepository: {},
@@ -170,7 +167,7 @@ const buildRepositories = () => ({
   matchingRepository: {},
   savedSearchRepository: {},
   companyStatsRepository: {},
-  applicationRepository: {},
+  applicationRepository: { apply: spies.apply, findParties: jest.fn(async () => null) },
   applicationViewRepository: {},
   passwordResetRepository: {
     // Every fixture account exists and never changed its password.

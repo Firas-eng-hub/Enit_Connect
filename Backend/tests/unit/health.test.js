@@ -5,7 +5,6 @@
  */
 const request = require('supertest');
 
-jest.mock('archiver', () => jest.fn());
 
 const mockCheckConnection = jest.fn();
 jest.mock('../../db', () => ({

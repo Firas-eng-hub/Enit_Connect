@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Home, Building2, Users, Search, Mail, BarChart2 } from 'lucide-react';
+import { Home, Building2, Users, Search, Mail, BarChart2, FolderOpen } from 'lucide-react';
 import { Topbar } from '@/widgets/navbars/Topbar';
 import { Sidebar, type SidebarSection } from '@/widgets/sidebars/Sidebar';
 
@@ -23,6 +23,7 @@ export function CompanyLayout() {
       items: [
         { path: '/company/candidacies', label: t('nav.candidacies'), icon: Users },
         { path: '/company/search', label: t('nav.search'), icon: Search },
+        { path: '/company/resources', label: t('nav.resources'), icon: FolderOpen },
         { path: '/company/mail', label: t('nav.mail'), icon: Mail },
       ],
     },

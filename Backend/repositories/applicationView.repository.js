@@ -55,10 +55,21 @@ const mapInterview = (row) => ({
   createdAt: row.created_at,
 });
 
+/** The CV and portfolio sent with an application. Hidden once the student deleted their account. */
+const mapAttachments = (row) => {
+  if (!row.student_id) return { cv: null, portfolioUrl: null };
+  const cv = parseJson(row.documents, []).find((entry) => entry?.kind === "cv");
+  return {
+    cv: cv ? { title: cv.title, link: cv.link, extension: cv.extension, sizeBytes: cv.sizeBytes } : null,
+    portfolioUrl: parseJson(row.extra, {}).portfolioUrl || null,
+  };
+};
+
 const mapBase = (row, history) => ({
   id: row.id,
   status: row.status,
   body: row.body,
+  ...mapAttachments(row),
   appliedAt: row.created_at,
   updatedAt: row.updated_at || row.created_at,
   events: (history.events.get(row.id) || []).map(mapEvent),
@@ -83,6 +94,7 @@ const countMentorsByCompany = async (companyNames, excludeStudentId) => {
 
 const STUDENT_SELECT = `
   SELECT c.id, COALESCE(c.status, 'pending') AS status, c.body, c.created_at, c.updated_at,
+         c.student_id, c.documents, c.extra,
          o.id AS offer_id, o.title, o.type, o.start_date, o.end_date,
          co.id AS company_id, co.name AS company_name, co.logo AS company_logo, co.city AS company_city,
          co.website AS company_website
@@ -150,7 +162,7 @@ const listForOffer = async (offerId, candidacyId = null) => {
   const params = [offerId];
   if (candidacyId) params.push(candidacyId);
   const result = await db.query(
-    `SELECT c.id, COALESCE(c.status, 'pending') AS status, c.body, c.created_at, c.updated_at, c.extra,
+    `SELECT c.id, COALESCE(c.status, 'pending') AS status, c.body, c.created_at, c.updated_at, c.documents, c.extra,
             s.id AS student_id, s.firstname, s.lastname, s.type, s."class", s.promotion, s.picture,
             s.email, s.phone, s.city, s.country, s.linkedin, s.aboutme
        FROM offer_candidacies c

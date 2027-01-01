@@ -142,7 +142,17 @@ const applications = {
         already: 'تم الترشح',
         seeStatus: 'متابعة الترشح: {{status}}',
         duplicate: 'سبق أن ترشحت لهذا العرض.',
+        cv: 'السيرة الذاتية (اختياري)',
+        noCv: 'بدون سيرة ذاتية',
+        uploadCv: 'رفع سيرة ذاتية',
+        cvHint: 'PDF أو Word، حتى \u2066{{max}}\u2069. تُحفظ أيضًا في وثائقي.',
+        cv_missing: 'لم تعد هذه السيرة الذاتية ضمن وثائقك. اختر غيرها.',
+        cv_format: 'يجب أن تكون السيرة الذاتية ملف PDF أو Word.',
+        cv_blocked: 'هذا الملف قيد الفحص أو لم يجتز فحص الفيروسات. اختر غيره.',
+        portfolio: 'رابط معرض أعمالك (اختياري)',
+        portfolioInvalid: 'أدخل عنوان ويب، مثل https://my-portfolio.com.',
     },
+    files: { title: 'المرفق مع الترشح', portfolio: 'معرض الأعمال' },
 };
 
 export default applications;

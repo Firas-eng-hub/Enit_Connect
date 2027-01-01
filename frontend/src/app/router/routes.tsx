@@ -58,6 +58,7 @@ const StudentProfilePage = lazy(() => import('@/pages/student/ProfilePage').then
 const StudentSearchPage = lazy(() => import('@/pages/student/SearchPage').then(m => ({ default: m.SearchPage })));
 const BrowseCompaniesPage = lazy(() => import('@/pages/student/BrowseCompaniesPage').then(m => ({ default: m.BrowseCompaniesPage })));
 const StudentDocumentsPage = lazy(() => import('@/pages/student/DocumentsPage').then(m => ({ default: m.DocumentsPage })));
+const StudentResourcesPage = lazy(() => import('@/pages/student/ResourcesPage').then(m => ({ default: m.ResourcesPage })));
 const StudentNotificationsPage = lazy(() => import('@/pages/student/NotificationsPage').then(m => ({ default: m.NotificationsPage })));
 const StudentSettingsPage = lazy(() => import('@/pages/student/SettingsPage').then(m => ({ default: m.SettingsPage })));
 const BrowseOffersPage = lazy(() => import('@/pages/student/BrowseOffersPage').then(m => ({ default: m.BrowseOffersPage })));
@@ -74,6 +75,7 @@ const CandidaciesPage = lazy(() => import('@/pages/company/CandidaciesPage').the
 const CandidaciesListPage = lazy(() => import('@/pages/company/CandidaciesListPage').then(m => ({ default: m.CandidaciesListPage })));
 const CompanyProfilePage = lazy(() => import('@/pages/company/ProfilePage').then(m => ({ default: m.ProfilePage })));
 const CompanySearchPage = lazy(() => import('@/pages/company/SearchPage').then(m => ({ default: m.SearchPage })));
+const CompanyResourcesPage = lazy(() => import('@/pages/company/ResourcesPage').then(m => ({ default: m.ResourcesPage })));
 const CompanyNotificationsPage = lazy(() => import('@/pages/company/NotificationsPage').then(m => ({ default: m.NotificationsPage })));
 const CompanySettingsPage = lazy(() => import('@/pages/company/SettingsPage').then(m => ({ default: m.SettingsPage })));
 const CompanyMailboxPage = lazy(() => import('@/pages/company/MailboxPage').then(m => ({ default: m.MailboxPage })));
@@ -84,7 +86,7 @@ const AdminDashboardPage = lazy(() => import('@/pages/admin/DashboardPage').then
 const AdminMailboxPage = lazy(() => import('@/pages/admin/MailboxPage').then(m => ({ default: m.MailboxPage })));
 const AdminSearchPage = lazy(() => import('@/pages/admin/SearchPage').then(m => ({ default: m.SearchPage })));
 const AddUsersPage = lazy(() => import('@/pages/admin/AddUsersPage').then(m => ({ default: m.AddUsersPage })));
-const AdminDocumentsPage = lazy(() => import('@/pages/admin/DocumentsPage').then(m => ({ default: m.DocumentsPage })));
+const AdminResourcesPage = lazy(() => import('@/pages/admin/ResourcesPage').then(m => ({ default: m.ResourcesPage })));
 const PartnersPage = lazy(() => import('@/pages/admin/PartnersPage').then(m => ({ default: m.PartnersPage })));
 const MessagesPage = lazy(() => import('@/pages/admin/MessagesPage').then(m => ({ default: m.MessagesPage })));
 const AdminNotificationsPage = lazy(() => import('@/pages/admin/NotificationsPage').then(m => ({ default: m.NotificationsPage })));
@@ -208,6 +210,7 @@ export const router = createBrowserRouter([
       { path: 'student/:id', element: withSuspense(StudentPublicProfilePage) },
       { path: 'search', element: withSuspense(StudentSearchPage) },
       { path: 'documents', element: withSuspense(StudentDocumentsPage) },
+      { path: 'resources', element: withSuspense(StudentResourcesPage) },
       { path: 'mail', element: withSuspense(StudentMailboxPage) },
       { path: 'notifications', element: withSuspense(StudentNotificationsPage) },
       { path: 'settings', element: withSuspense(StudentSettingsPage) },
@@ -230,6 +233,7 @@ export const router = createBrowserRouter([
       { path: 'candidacies/:id', element: withSuspense(CandidaciesPage) },
       { path: 'profile', element: withSuspense(CompanyProfilePage) },
       { path: 'search', element: withSuspense(CompanySearchPage) },
+      { path: 'resources', element: withSuspense(CompanyResourcesPage) },
       { path: 'mail', element: withSuspense(CompanyMailboxPage) },
       { path: 'notifications', element: withSuspense(CompanyNotificationsPage) },
       { path: 'settings', element: withSuspense(CompanySettingsPage) },
@@ -253,7 +257,7 @@ export const router = createBrowserRouter([
       { path: 'search', element: withSuspense(AdminSearchPage) },
       { path: 'add', element: withSuspense(AddUsersPage) },
       { path: 'add-users', element: <Navigate to="/admin/add" replace /> },
-      { path: 'documents', element: withSuspense(AdminDocumentsPage) },
+      { path: 'documents', element: withSuspense(AdminResourcesPage) },
       { path: 'partners', element: withSuspense(PartnersPage) },
       { path: 'messages', element: withSuspense(MessagesPage) },
       { path: 'notifications', element: withSuspense(AdminNotificationsPage) },

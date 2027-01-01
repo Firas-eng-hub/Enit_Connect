@@ -3,6 +3,7 @@ import type {
   CompanyApplication,
   CompanyStatus,
   InterviewProposal,
+  NewApplication,
   OfferPipeline,
   StudentApplication,
 } from './types';
@@ -14,8 +15,8 @@ const data = <T>(request: Promise<{ data: T }>) => request.then((response) => re
 export const applicationApi = {
   // Student
   listMine: () => data(httpClient.get<StudentApplication[]>(BASE)),
-  apply: (offerId: string, body: string) =>
-    data(httpClient.post<{ applicationId: string }>(`/api/student/apply/${offerId}`, { body })),
+  apply: ({ offerId, ...application }: NewApplication) =>
+    data(httpClient.post<{ applicationId: string }>(`/api/student/apply/${offerId}`, application)),
   withdraw: (id: string, message?: string) =>
     data(httpClient.post<StudentApplication>(`${BASE}/${id}/withdraw`, { message })),
   confirmInterview: (interviewId: string, slot: string) =>

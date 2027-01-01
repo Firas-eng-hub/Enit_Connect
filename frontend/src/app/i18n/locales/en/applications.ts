@@ -136,7 +136,17 @@ const applications = {
         already: 'Applied',
         seeStatus: 'See status: {{status}}',
         duplicate: 'You already applied to this offer.',
+        cv: 'CV (optional)',
+        noCv: 'No CV',
+        uploadCv: 'Upload a CV',
+        cvHint: 'PDF or Word, up to {{max}}. It is also saved in My documents.',
+        cv_missing: 'This CV is no longer in your documents. Choose another one.',
+        cv_format: 'A CV has to be a PDF or Word file.',
+        cv_blocked: 'This file is being checked or didn\'t pass the virus check. Choose another one.',
+        portfolio: 'Portfolio link (optional)',
+        portfolioInvalid: 'Enter a web address, such as https://my-portfolio.com.',
     },
+    files: { title: 'Sent with the application', portfolio: 'Portfolio' },
 };
 
 export default applications;

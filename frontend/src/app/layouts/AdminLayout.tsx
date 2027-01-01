@@ -27,7 +27,7 @@ export function AdminLayout() {
     {
       title: t('nav._content'),
       items: [
-        { path: '/admin/documents', label: t('nav.documents'), icon: FileText },
+        { path: '/admin/documents', label: t('nav.resources'), icon: FileText },
         { path: '/admin/partners', label: t('nav.partners'), icon: Handshake },
         { path: '/admin/mail', label: t('nav.mail'), icon: Mail },
         { path: '/admin/messages', label: t('nav.support'), icon: MessageSquare },

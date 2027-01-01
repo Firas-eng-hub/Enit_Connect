@@ -18,6 +18,7 @@ import { Button } from '@/shared/ui/Button';
 import { useConfirm } from '@/shared/ui/ConfirmProvider';
 import { useToastHelpers } from '@/shared/ui/Toast';
 import { companyName } from '../model/summary';
+import { ApplicationFiles } from './ApplicationFiles';
 import { CompanyMark } from './CompanyMark';
 import { InterviewPass } from './InterviewPass';
 import { Journal } from './Journal';
@@ -173,6 +174,8 @@ export function ApplicationDetail({ application, now, onBack }: ApplicationDetai
             names={{ company, student: '' }}
           />
         </section>
+
+        <ApplicationFiles application={application} />
 
         {application.body && (
           <details className="group border-t border-line pt-4">

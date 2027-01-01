@@ -3,17 +3,17 @@ import { Paperclip } from 'lucide-react';
 import { Alert } from '@/shared/ui/Alert';
 import { Button } from '@/shared/ui/Button';
 import { formatFileSize } from '@/shared/lib/utils';
-import { resolveFileUrl } from '../lib/mail';
+import { fileUrl } from '@/entities/document';
 import type { MailAttachment } from '../model/types';
 
 interface MessageAttachmentsProps {
   attachments: MailAttachment[];
-  loadingId: string | null;
+  loadingLink: string | null;
   error: string | null;
   onPreview: (attachment: MailAttachment) => void;
 }
 
-export function MessageAttachments({ attachments, loadingId, error, onPreview }: MessageAttachmentsProps) {
+export function MessageAttachments({ attachments, loadingLink, error, onPreview }: MessageAttachmentsProps) {
   const { t } = useTranslation();
   return (
     <section className="space-y-2">
@@ -30,9 +30,9 @@ export function MessageAttachments({ attachments, loadingId, error, onPreview }:
                 {attachment.sizeBytes ? formatFileSize(attachment.sizeBytes) : attachment.extension || t('mailbox.file')}
               </p>
             </div>
-            {resolveFileUrl(attachment.link) ? (
-              <Button size="xs" variant="secondary" onClick={() => onPreview(attachment)} disabled={loadingId === attachment.documentId}>
-                {loadingId === attachment.documentId ? t('mailbox.opening') : t('mailbox.preview')}
+            {fileUrl(attachment) ? (
+              <Button size="xs" variant="secondary" onClick={() => onPreview(attachment)} disabled={loadingLink === attachment.link}>
+                {loadingLink === attachment.link ? t('mailbox.opening') : t('mailbox.preview')}
               </Button>
             ) : (
               <span className="text-xs text-muted-foreground">{t('mailbox.unavailable')}</span>
