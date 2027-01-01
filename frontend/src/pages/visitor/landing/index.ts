@@ -1,7 +1,7 @@
 import './landing.css';
 
-export { LandingHero } from './LandingHero';
-export { HowItWorks } from './HowItWorks';
-export { TaglineReveal } from './TaglineReveal';
-export { CompaniesBand } from './CompaniesBand';
+export { BridgeStory } from './bridge/BridgeStory';
 export { FinalCta } from './FinalCta';
+export { LandingHero } from './LandingHero';
+export { ProgramsGlobe } from './globe/ProgramsGlobe';
+export type { Audience } from './audience';

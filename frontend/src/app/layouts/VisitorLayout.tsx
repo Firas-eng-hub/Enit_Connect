@@ -41,7 +41,7 @@ export function VisitorLayout() {
       </a>
 
       <header className="pointer-events-none sticky top-0 z-40 px-4 pt-3 sm:px-6">
-        <div className="pointer-events-auto mx-auto flex h-16 max-w-[1200px] items-center gap-8 rounded-xl border border-line bg-surface/80 px-4 backdrop-blur-md sm:px-6">
+        <div className="pointer-events-auto mx-auto flex h-16 max-w-[1200px] items-center gap-8 rounded-xl border border-line bg-surface px-4 sm:px-6">
           <Link to="/visitor/news" className="flex items-center gap-2 shrink-0">
             <img src={enitLogo} alt="" className="h-9 w-9 object-contain" />
             <span className="font-semibold text-ink">ENIT Connect</span>

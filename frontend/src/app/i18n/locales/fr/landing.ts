@@ -1,59 +1,143 @@
-// Page d'accueil visiteur.
+// Visitor landing page.
 const landing = {
-    audience: { label: 'Afficher la page pour', student: 'Élèves', company: 'Entreprises' },
+    audience: {
+        label: "Afficher la page pour",
+        student: "Élèves",
+        company: "Entreprises",
+    },
+    pause: "Mettre l'animation en pause",
+    play: "Lancer l'animation",
     hero: {
         student: {
-            title: 'Du premier stage\nau premier emploi',
-            body: "ENIT Connect réunit les stages, les sujets de PFA et de PFE et les emplois des entreprises partenaires pour les élèves et diplômés de l'ENIT. Un seul profil sert à chaque candidature.",
-            cta: 'Créer mon profil élève',
-            proof: 'Gratuit pour les élèves. Inscription avec votre adresse email.',
+            title: "Construisez\nvotre carrière\nd'ingénieur",
+            body: "Stages, projets de PFA et de PFE et emplois proposés par des entreprises qui recrutent à l'ENIT. Un seul profil pour tout.",
+            cta: "Créer mon profil élève",
         },
         company: {
-            title: "Recrutez les ingénieurs de l'ENIT\ndès leur premier stage",
-            body: 'Publiez des stages, des sujets de PFA et de PFE et des emplois. Consultez les candidats de chaque offre et répondez leur depuis une seule messagerie.',
-            cta: 'Créer un compte entreprise',
-            proof: 'Votre compte est prêt dès que vous confirmez votre adresse email.',
+            title: "Recrutez les\ningénieurs que\nl'ENIT forme",
+            body: "Publiez des stages, des projets de PFA et de PFE et des emplois, et suivez chaque candidat au même endroit.",
+            cta: "Créer un compte entreprise",
         },
     },
-    path: {
-        step: 'Étape {{n}}',
+    disciplines: {
+        label: "Les spécialités d'ingénieur à l'ENIT",
+        civil: {
+            name: "Civil",
+            about: "Génie civil : ponts, routes et bâtiments",
+        },
+        mechanical: {
+            name: "Mécanique",
+            about: "Génie mécanique : les machines et leurs mouvements",
+        },
+        electrical: {
+            name: "Électrique",
+            about: "Génie électrique : l'énergie et les réseaux qui la portent",
+        },
+        telecom: {
+            name: "Télécoms",
+            about: "Télécommunications : signaux, antennes et réseaux",
+        },
+        computing: {
+            name: "Informatique",
+            about: "Informatique : logiciels, données et systèmes",
+        },
+        hydraulic: {
+            name: "Hydraulique",
+            about: "Hydraulique et environnement : l'eau et ce qu'elle fait tourner",
+        },
+        industrial: {
+            name: "Industriel",
+            about: "Génie industriel : production, robots et logistique",
+        },
+    },
+    bridge: {
+        nav: "Étapes",
         student: {
-            title: "Votre parcours à l'ENIT",
-            stops: {
-                worker: { label: 'Stage ouvrier', when: 'Fin de 1re année', body: 'Parcourez les offres de stage des entreprises partenaires et postulez avec le profil créé à votre inscription.' },
-                pfa: { label: 'Projet de PFA', when: '2e année', body: "Trouvez les sujets de PFA publiés par les entreprises et postulez depuis la page de l'offre." },
-                engineer: { label: 'Stage ingénieur', when: 'Été de 2e année', body: 'Les offres proches de votre profil apparaissent dans Recommandé pour vous, en premier.' },
-                pfe: { label: 'Projet de PFE', when: '3e année', body: 'Comparez les sujets de PFE, postulez à plusieurs et répondez aux entreprises dans votre messagerie.' },
-                job: { label: 'Premier emploi', when: 'Après le diplôme', body: "Les diplômés gardent ENIT Connect. Postulez aux offres d'emploi avec le même profil et suivez l'actualité de l'école." },
+            title: "De l'ENIT à votre premier emploi",
+            profile: {
+                short: "Profil",
+                title: "Posez les fondations",
+                body: "Créez un seul profil avec vos compétences et vos projets. Il porte tout le reste.",
+            },
+            offers: {
+                short: "Offres",
+                title: "Installez le tablier",
+                body: "Les offres proches de votre profil passent en premier : stages, PFA, PFE et emplois.",
+            },
+            apply: {
+                short: "Candidature",
+                title: "Tendez les câbles",
+                body: "Postulez avec votre CV, votre portfolio et quelques mots, puis suivez chaque candidature.",
+            },
+            interview: {
+                short: "Entretien",
+                title: "Fermez la travée",
+                body: "Les entreprises proposent des créneaux d'entretien. Choisissez le vôtre, et demandez conseil à un ancien de l'ENIT.",
+            },
+            job: {
+                short: "Emploi",
+                title: "Traversez",
+                body: "Le pont tient. Appuyez sur le tablier pour le tester. Votre profil reste le vôtre après le diplôme.",
             },
         },
         company: {
-            title: 'Recruter avec ENIT Connect',
-            stops: {
-                account: { label: 'Créer un compte entreprise', body: "Inscrivez votre entreprise et confirmez votre adresse email." },
-                publish: { label: 'Publier une offre', body: 'Publiez un stage, un sujet de PFA ou de PFE ou un emploi, avec les compétences demandées.' },
-                receive: { label: 'Recevoir des candidatures', body: 'Chaque offre garde sa propre liste de candidats.' },
-                review: { label: 'Consulter les profils', body: "Ouvrez le profil de chaque candidat depuis la liste de l'offre." },
-                reply: { label: 'Répondre dans la messagerie', body: 'Répondez aux candidats via la messagerie de la plateforme.' },
+            title: "De votre offre à votre prochain ingénieur",
+            account: {
+                short: "Compte",
+                title: "Posez les fondations",
+                body: "Créez votre compte entreprise et confirmez votre adresse email.",
+            },
+            publish: {
+                short: "Offre",
+                title: "Installez le tablier",
+                body: "Publiez un stage, un projet de PFA ou de PFE ou un emploi, avec les compétences recherchées.",
+            },
+            receive: {
+                short: "Candidats",
+                title: "Tendez les câbles",
+                body: "Chaque offre a sa liste de candidats, avec leur message, leur CV et leur portfolio.",
+            },
+            interview: {
+                short: "Entretien",
+                title: "Fermez la travée",
+                body: "Présélectionnez, écrivez aux candidats et proposez plusieurs créneaux d'entretien. Ils en choisissent un.",
+            },
+            hire: {
+                short: "Embauche",
+                title: "Accueillez votre ingénieur",
+                body: "Faites votre proposition sur la plateforme. Le pont tient : appuyez sur le tablier pour le tester.",
             },
         },
     },
-    steps: {
-        title: 'Comment ça marche',
-        profile: { title: 'Créez votre profil une fois', body: 'Ajoutez votre département, vos compétences, vos projets et votre CV. Chaque candidature le réutilise.' },
-        match: { title: 'Voyez les offres qui vous conviennent', body: 'Les offres proches de votre profil sont listées dans Recommandé pour vous.' },
-        apply: { title: 'Postulez et suivez', body: 'Postulez en une étape, puis lisez les messages des entreprises et répondez depuis votre messagerie.' },
-    },
-    tagline: 'Un seul profil vous mène du PFA au PFE, puis à votre premier emploi.',
-    companies: {
-        title: 'Vous recrutez des ingénieurs ENIT ?',
-        body: 'Publiez une offre, consultez les candidats reçus et répondez leur depuis la messagerie de la plateforme.',
-        cta: 'Créer un compte entreprise',
-        flow: { publish: 'Publier une offre', review: 'Consulter les candidatures', reply: 'Répondre dans la messagerie' },
+    programs: {
+        title: "Étudier et faire de la recherche à l'étranger",
+        body: "Des guides écrits pour les élèves de l'ENIT : qui peut postuler, quels papiers préparer et quand.",
+        tunis: "Tunis",
+        canada: {
+            country: "Canada",
+            place: "Canada",
+            about: "Stages de recherche Mitacs",
+        },
+        germany: {
+            country: "Allemagne",
+            place: "Allemagne",
+            about: "Bourses du DAAD",
+        },
+        hungary: {
+            country: "Hongrie",
+            place: "Hongrie",
+            about: "Étudier en Hongrie avec une bourse",
+        },
     },
     final: {
-        title: 'Votre prochain stage commence par un profil',
-        body: "C'est gratuit pour les élèves et diplômés de l'ENIT.",
+        student: {
+            title: "Votre prochain projet commence ici",
+            body: "Gratuit pour les élèves et les diplômés de l'ENIT.",
+        },
+        company: {
+            title: "Votre prochain ingénieur est à l'ENIT",
+            body: "Votre compte est prêt dès que vous confirmez votre adresse email.",
+        },
     },
 };
 
