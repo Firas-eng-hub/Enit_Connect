@@ -56,7 +56,7 @@ export function LandingHero({ audience, onAudienceChange }: LandingHeroProps) {
             ))}
           </h1>
           <p className="lp-rise mt-5 max-w-[430px] text-lg text-white/85">{t(`${base}.body`)}</p>
-          <Link to={REGISTER_LINK[audience]} className="lp-btn lp-btn--yellow lp-rise mt-7">
+          <Link to={REGISTER_LINK[audience]} className="lp-btn lp-btn--gold lp-rise mt-7">
             {t(`${base}.cta`)}
           </Link>
         </div>

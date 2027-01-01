@@ -74,10 +74,10 @@ export function ProgramsGlobe() {
       <div className="mx-auto grid max-w-[1200px] items-center gap-8 px-4 py-16 sm:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:px-8 lg:py-20">
         <div>
           <h2 id="programs-heading" className="lp-heading">{t('landing.programs.title')}</h2>
-          <p className="mt-4 max-w-[460px] text-lg text-[#0f1c82]">{t('landing.programs.body')}</p>
-          <ul className="mt-8 border-t-2 border-[#0f1c82]">
+          <p className="mt-4 max-w-[460px] text-lg text-ink">{t('landing.programs.body')}</p>
+          <ul className="mt-8 border-t-2 border-ink">
             {DESTINATIONS.map(({ id }, i) => (
-              <li key={id} className="border-b-2 border-[#0f1c82]">
+              <li key={id} className="border-b-2 border-ink">
                 <button type="button" aria-pressed={i === active} onClick={() => setActive(i)} className={cn('lp-destination', i === active && 'is-active')}>
                   <span className="lp-destination-name">{t(`landing.programs.${id}.country`)}</span>
                   <span className="lp-destination-about">

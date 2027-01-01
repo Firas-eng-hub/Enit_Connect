@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Check, Trash2 } from 'lucide-react';
 import httpClient from '@/shared/api/httpClient';
-import { cn, formatDateTime } from '@/shared/lib/utils';
+import { cn, formatDateTime, formatDate } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/Button';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { PageHeader } from '@/shared/ui/PageHeader';
@@ -82,7 +82,8 @@ export function NotificationsPageShared({ role }: { role: NotificationRole }) {
 
     const text = ({ extra, title, message }: Notification) => {
         if (!extra?.key) return { title, message };
-        const values = extra.params ?? {};
+        const values = { ...extra.params };
+        if (values.day) values.day = formatDate(values.day);
         return {
             title: t(`notifications.events.${extra.key}.title`, { ...values, defaultValue: title }),
             message: t(`notifications.events.${extra.key}.message`, { ...values, defaultValue: message }),

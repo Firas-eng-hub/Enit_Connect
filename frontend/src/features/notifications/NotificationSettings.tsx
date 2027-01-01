@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bell } from 'lucide-react';
 import httpClient from '@/shared/api/httpClient';
+import { SettingsSection } from '@/shared/ui/SettingsSection';
 import { NOTIFICATIONS_REFRESH_EVENT, type NotificationRole } from './model/events';
 import { useDevicePush } from './model/useDevicePush';
 import { Switch } from './ui/Switch';
@@ -51,14 +52,8 @@ export function NotificationSettings({ role }: { role: NotificationRole }) {
   const deviceHint = device.state && device.state !== 'on' && device.state !== 'off' ? device.state : 'hint';
 
   return (
-    <section aria-labelledby="notification-settings" className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
-      <div className="flex items-center gap-3 border-b border-gray-200 bg-canvas px-6 py-4">
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-50">
-          <Bell className="h-5 w-5 text-primary-700" aria-hidden="true" />
-        </span>
-        <h2 id="notification-settings" className="text-xl font-semibold text-gray-900">{t('settings.notifications.title')}</h2>
-      </div>
-      <div className="space-y-2 p-6">
+    <SettingsSection icon={Bell} title={t('settings.notifications.title')}>
+      <div className="space-y-2">
         <Switch
           label={t('notifications.device.label')}
           description={t(`notifications.device.${deviceHint}`)}
@@ -97,6 +92,6 @@ export function NotificationSettings({ role }: { role: NotificationRole }) {
           {status === 'failed' || device.failed ? t('common.error') : status === 'saved' ? t('common.success') : ''}
         </p>
       </div>
-    </section>
+    </SettingsSection>
   );
 }

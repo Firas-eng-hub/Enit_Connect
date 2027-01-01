@@ -8,8 +8,8 @@ const listActiveOffersWithCompany = async () => {
             c.country AS company_country
      FROM offers o
      LEFT JOIN companies c ON c.id = o.company_id
-     WHERE o.end_date IS NULL
-        OR o.end_date::date >= CURRENT_DATE
+     WHERE (o.end_date IS NULL OR o.end_date::date >= CURRENT_DATE)
+       AND (o.apply_by IS NULL OR o.apply_by >= to_char(now() AT TIME ZONE 'Africa/Tunis', 'YYYY-MM-DD'))
      ORDER BY o.created_at DESC NULLS LAST`
     );
     return result.rows;

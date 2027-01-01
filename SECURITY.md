@@ -13,6 +13,9 @@
       Asking for a code gives the same answer whether or not the account exists
 - ✅ Changing a password ends every session: refresh tokens are deleted, and access tokens
       issued before the change are refused (`password_changed_at`)
+- ✅ Changing it from Settings needs the current password (10 tries per account per 15 minutes),
+      keeps only the session that made the change, and sends the owner an email
+- ✅ `/api/cron/daily` answers only to `CRON_SECRET`; without that variable it doesn't exist (404)
 - ✅ Applications and mentoring conversations are readable only by their two parties;
       anyone else gets a 404
 - ✅ The programs section can be written by one account only, set by `PROGRAM_EDITOR_EMAIL`

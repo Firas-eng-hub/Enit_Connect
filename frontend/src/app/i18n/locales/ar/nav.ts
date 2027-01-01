@@ -7,7 +7,7 @@ const nav = {
     candidacies: 'الترشحات', analytics: 'التحليلات',
     dashboard: 'لوحة التحكم', logout: 'تسجيل الخروج',
     documents: 'وثائقي', resources: 'الموارد', partners: 'الشركاء',
-    users: 'جميع المستخدمين', addUsers: 'إضافة مستخدمين', support: 'الدعم الفني',
+    users: 'جميع المستخدمين', addUsers: 'إضافة مستخدمين', support: 'رسائل الاتصال',
     _main: 'الرئيسية', _career: 'المسار المهني', _recruitment: 'التوظيف',
     _overview: 'نظرة عامة', _userMgmt: 'إدارة المستخدمين', _content: 'المحتوى',
     news: 'الأخبار', about: 'حول',

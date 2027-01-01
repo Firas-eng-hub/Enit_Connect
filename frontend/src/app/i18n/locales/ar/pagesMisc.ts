@@ -53,13 +53,6 @@ const pagesMisc = {
     inquirySubject: "استفسار عن ترشح - {{name}}",
     attachLimit: "يمكنك إرفاق {{max}} وثائق كحد أقصى.",
     sendMailTo: "مراسلة {{name}}",
-    adminSettingsSub: "أدر تفضيلات الحساب والنظام",
-    adminAccount: "حساب المسؤول",
-    security: "الأمان",
-    twoFactor: "المصادقة الثنائية",
-    twoFactorDesc: "أضف طبقة أمان إضافية",
-    twoFactorRec: "فعّل المصادقة الثنائية لحماية حسابك.",
-    recommended: "موصى به:",
     v: {
         title: "أدخل عنوانًا.",
         content: "أدخل المحتوى.",

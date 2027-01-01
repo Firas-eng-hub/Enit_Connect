@@ -75,7 +75,7 @@ export function BridgeStory({ audience }: { audience: Audience }) {
           <ol className="lp-steps">
             {steps.map((id, i) => (
               <li key={`${audience}-${id}`} className={cn('lp-step', (still || i === step) && 'is-active', i < step && 'is-past')}>
-                <h3 className="text-xl font-semibold text-[#0f1c82] sm:text-2xl">{t(`landing.bridge.${audience}.${id}.title`)}</h3>
+                <h3 className="text-xl font-semibold text-ink sm:text-2xl">{t(`landing.bridge.${audience}.${id}.title`)}</h3>
                 <p className="mt-2 max-w-[520px] text-lg text-body">{t(`landing.bridge.${audience}.${id}.body`)}</p>
               </li>
             ))}

@@ -29,6 +29,10 @@ const notifications = {
     // One entry per notification key sent by the API (Backend/helpers/*-notices.js).
     events: {
         newOffer: { title: "عرض جديد", message: "نشرت {{company}} عرض «{{offer}}»." },
+        searchMatch: { title: "عرض جديد لبحثك «{{search}}»", message: "نشرت {{company}} عرض «{{offer}}»." },
+        offerClosing: { title: "آخر أجل للترشح {{day}}", message: "يُغلق قريبًا عرض «{{offer}}» لدى {{company}}." },
+        interviewSoon: { title: "مقابلة مع {{name}}", message: "{{when}} (بتوقيت تونس)، لعرض «{{offer}}»." },
+        interviewWaiting: { title: "اختر موعد المقابلة", message: "تنتظر {{company}} ردك بشأن «{{offer}}»." },
         news: { title: "خبر من المدرسة", message: "{{title}}" },
         mail: { title: "رسالة جديدة من {{name}}", message: "{{subject}}" },
         studentSignup: { title: "حساب طالب جديد", message: "أُنشئ حساب طالب باسم {{name}}." },

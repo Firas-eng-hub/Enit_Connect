@@ -3,6 +3,7 @@ const app = require('./app');
 const db = require('./db');
 const { migrate } = require('./db/migrate');
 const sseManager = require('./helpers/sse.manager');
+const reminders = require('./helpers/reminders');
 
 const PORT = process.env.PORT || 3000;
 // Must stay below the container's stop_grace_period (deploy/docker-compose.yml: 20s),
@@ -54,6 +55,7 @@ db.checkConnection()
     await migrate();
     server.listen(PORT, () => {
       console.log(`Server is running on port ${PORT}.`);
+      reminders.startTimer();
     });
   })
   .catch((err) => {

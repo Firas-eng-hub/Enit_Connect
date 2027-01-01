@@ -53,13 +53,6 @@ const pagesMisc = {
     inquirySubject: "Candidature – {{name}}",
     attachLimit: "Vous pouvez joindre jusqu’à {{max}} documents.",
     sendMailTo: "Écrire à {{name}}",
-    adminSettingsSub: "Gérez les préférences du compte et du système",
-    adminAccount: "Compte administrateur",
-    security: "Sécurité",
-    twoFactor: "Authentification à deux facteurs",
-    twoFactorDesc: "Ajoutez une couche de sécurité",
-    twoFactorRec: "Activez l’authentification à deux facteurs pour protéger votre compte.",
-    recommended: "Recommandé :",
     v: {
         title: "Saisissez un titre.",
         content: "Saisissez le contenu.",

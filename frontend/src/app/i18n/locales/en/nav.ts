@@ -7,7 +7,7 @@ const nav = {
     candidacies: 'Candidacies', analytics: 'Analytics',
     dashboard: 'Dashboard', logout: 'Logout',
     documents: 'My documents', resources: 'Resources', partners: 'Partners',
-    users: 'All users', addUsers: 'Add users', support: 'Support inbox',
+    users: 'All users', addUsers: 'Add users', support: 'Contact messages',
     _main: 'Main', _career: 'Career', _recruitment: 'Recruitment',
     _overview: 'Overview', _userMgmt: 'User management', _content: 'Content',
     news: 'News', about: 'About',

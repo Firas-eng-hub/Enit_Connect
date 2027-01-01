@@ -5,6 +5,7 @@
 const Joi = require('joi');
 const { ALL_TOPICS } = require('../utils/notification-preferences');
 const { buildCareerSchemas } = require('./career.schemas');
+const { buildSearchSchemas } = require("./search.schemas");
 const { buildProgramSchemas } = require('./program.schemas');
 
 // Custom error messages
@@ -257,6 +258,9 @@ const offerTypeSchema = Joi.string().valid(
   'Summer Internship'
 );
 
+// A day without a time, kept as text so no time zone can move it.
+const daySchema = Joi.string().pattern(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/);
+
 const createOfferSchema = Joi.object({
   title: Joi.string().min(5).max(200).trim().required(),
   type: offerTypeSchema.required(),
@@ -264,6 +268,7 @@ const createOfferSchema = Joi.object({
   start_date: Joi.date().iso(),
   end: Joi.date().iso().empty(''),
   end_date: Joi.date().iso().empty(''),
+  apply_by: daySchema.allow(null, ''),
   content: Joi.string().min(10).max(10000).trim().required(),
 })
   .custom((value, helpers) => {
@@ -286,6 +291,7 @@ const updateOfferSchema = Joi.object({
   start_date: Joi.date().iso(),
   end: Joi.date().iso().empty(''),
   end_date: Joi.date().iso().empty(''),
+  apply_by: daySchema.allow(null, ''),
   content: Joi.string().min(10).max(10000).trim(),
 })
   .custom((value, helpers) => {
@@ -596,6 +602,9 @@ module.exports = {
 
     // Password reset, application tracking, mentoring
     ...buildCareerSchemas({ customMessages, emailSchema, passwordSchema, uuidSchema }),
+
+    // Saved searches
+    ...buildSearchSchemas({ customMessages, daySchema, offerTypeSchema, uuidSchema }),
 
     // Programs abroad
     ...buildProgramSchemas({ uuidSchema }),

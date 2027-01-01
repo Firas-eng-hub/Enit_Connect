@@ -42,7 +42,7 @@ const notify = async ({ recipientType, recipientId, key, params = {}, title, mes
 
 const email = ({ recipient, ...notice }) => {
   if (!recipient?.email || !wantsEmail(recipient.extra)) return;
-  nodemailer.sendNotice({
+  return nodemailer.sendNotice({
     to: recipient.email,
     footer: "You can turn these emails off in your ENIT Connect settings.",
     ...notice,

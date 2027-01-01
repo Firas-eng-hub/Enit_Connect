@@ -53,13 +53,6 @@ const pagesMisc = {
     inquirySubject: "Application inquiry - {{name}}",
     attachLimit: "You can attach up to {{max}} documents.",
     sendMailTo: "Send Mail to {{name}}",
-    adminSettingsSub: "Manage system and account preferences",
-    adminAccount: "Admin Account",
-    security: "Security Settings",
-    twoFactor: "Two-Factor Authentication",
-    twoFactorDesc: "Add an extra layer of security",
-    twoFactorRec: "Enable two-factor authentication to protect your admin account.",
-    recommended: "Recommended:",
     v: {
         title: "Title is required",
         content: "Content is required",

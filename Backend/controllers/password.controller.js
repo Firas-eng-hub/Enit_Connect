@@ -1,11 +1,14 @@
 const bcrypt = require("bcrypt");
 const crypto = require("crypto");
+const jwt = require("jsonwebtoken");
 const config = require("../config/auth.config");
 const nodemailer = require("../config/nodemailer.config");
+const authJwt = require("../middlewares/authJwt");
 const {
   adminRepository,
   companyRepository,
   passwordResetRepository,
+  refreshTokenRepository,
   studentRepository,
 } = require("../repositories");
 const { runInBackground } = require("../utils/background");
@@ -135,6 +138,46 @@ exports.resetPassword = async (req, res) => {
     });
 
     return res.status(200).send({ message: "Password changed. You can sign in now." });
+  } catch (err) {
+    return serverError(res, err);
+  }
+};
+
+/**
+ * A signed-in account chooses a new password. Every other session ends; this one goes on with
+ * new cookies.
+ */
+exports.changePassword = async (req, res) => {
+  try {
+    const account = await passwordResetRepository.findAccount(req.id);
+    // 400, not 401: the session is fine, and the app would sign out on a 401.
+    if (!account || !(await bcrypt.compare(req.body.current_password, account.password || ""))) {
+      return res.status(400).send({ message: "The current password is wrong.", code: "wrong_password" });
+    }
+    if (req.body.password === req.body.current_password) {
+      return res.status(400).send({ message: "Choose a password you don't use yet.", code: "same_password" });
+    }
+
+    const userType = account.user_type;
+    const passwordHash = await bcrypt.hash(req.body.password, 10);
+    await passwordResetRepository.changePassword({ userType, userId: account.id, passwordHash });
+
+    const accessToken = jwt.sign({ email: account.email, id: account.id }, config.secret, { expiresIn: "24h" });
+    const sessionType = userType[0].toUpperCase() + userType.slice(1);
+    const refreshToken = await refreshTokenRepository.createToken(account.id, sessionType);
+    authJwt.setAuthCookies(res, accessToken, refreshToken, userType);
+
+    nodemailer.sendNotice({
+      to: account.email,
+      subject: "Your ENIT Connect password was changed",
+      heading: "Your password was changed",
+      paragraphs: [
+        `Hello ${account.name},`,
+        "You changed your password in the settings. Every other device was signed out.",
+      ],
+      footer: "If this wasn't you, reset your password now from the sign-in page.",
+    });
+    return res.status(200).send({ message: "Password changed." });
   } catch (err) {
     return serverError(res, err);
   }

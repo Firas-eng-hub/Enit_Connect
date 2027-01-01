@@ -26,6 +26,10 @@ const notifications = {
     // One entry per notification key sent by the API (Backend/helpers/*-notices.js).
     events: {
         newOffer: { title: "New offer", message: "{{company}} published “{{offer}}”." },
+        searchMatch: { title: "New offer for “{{search}}”", message: "{{company}} published “{{offer}}”." },
+        offerClosing: { title: "Apply by {{day}}", message: "“{{offer}}” at {{company}} closes soon." },
+        interviewSoon: { title: "Interview with {{name}}", message: "{{when}} (Tunis time), for “{{offer}}”." },
+        interviewWaiting: { title: "Pick an interview time", message: "{{company}} is waiting for your answer about “{{offer}}”." },
         news: { title: "News from ENIT", message: "{{title}}" },
         mail: { title: "New mail from {{name}}", message: "{{subject}}" },
         studentSignup: { title: "New student account", message: "{{name}} created a student account." },

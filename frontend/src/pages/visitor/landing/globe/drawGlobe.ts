@@ -1,10 +1,10 @@
+import { GOLD, NAVY } from '../canvas/colors';
 import { clamp, mix } from '../canvas/loop';
 import { LAND_MASK } from './landMask';
 
 export type Place = [longitude: number, latitude: number];
 export const TUNIS: Place = [10.18, 36.8];
 
-const INK = '#0f1c82';
 const RAD = Math.PI / 180;
 type Vector = [number, number, number];
 
@@ -58,7 +58,7 @@ export function drawGlobe(ctx: CanvasRenderingContext2D, width: number, height: 
   // Zoomed in, the globe is seen through a round window.
   const window = Math.min(radius, Math.min(width, height) * 0.48);
   ctx.save();
-  ctx.fillStyle = INK;
+  ctx.fillStyle = NAVY;
   ctx.beginPath();
   ctx.arc(cx, cy, window, 0, Math.PI * 2);
   ctx.fill();
@@ -86,7 +86,7 @@ export function drawGlobe(ctx: CanvasRenderingContext2D, width: number, height: 
     const up = 1 + Math.sin(k * Math.PI) * lift;
     return project([0, 1, 2].map((i) => (from[i] * a + to[i] * b) * up) as Vector);
   };
-  ctx.strokeStyle = '#ffcc00';
+  ctx.strokeStyle = GOLD;
   ctx.lineWidth = 3;
   ctx.lineCap = 'round';
   ctx.beginPath();
@@ -109,12 +109,12 @@ export function drawGlobe(ctx: CanvasRenderingContext2D, width: number, height: 
     if (z < 0 || shown <= 0) return;
     ctx.globalAlpha = shown;
     const pulse = (state.time * 0.7) % 1;
-    ctx.strokeStyle = '#ffcc00';
+    ctx.strokeStyle = GOLD;
     ctx.lineWidth = 2 * (1 - pulse);
     ctx.beginPath();
     ctx.arc(x, y, 6 + pulse * 18, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.fillStyle = '#ffcc00';
+    ctx.fillStyle = GOLD;
     ctx.beginPath();
     ctx.arc(x, y, 6, 0, Math.PI * 2);
     ctx.fill();
@@ -127,7 +127,7 @@ export function drawGlobe(ctx: CanvasRenderingContext2D, width: number, height: 
     ctx.beginPath();
     ctx.roundRect(x - half, middle - 14, half * 2, 28, 6);
     ctx.fill();
-    ctx.fillStyle = INK;
+    ctx.fillStyle = NAVY;
     ctx.textBaseline = 'middle';
     ctx.fillText(label, x, middle + 1);
     ctx.globalAlpha = 1;

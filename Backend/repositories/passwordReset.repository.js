@@ -34,6 +34,38 @@ const findPasswordState = async (id) => {
   return result.rows[0] || null;
 };
 
+/** The account with this id, of any type, with what is needed to change its password. */
+const findAccount = async (id) => {
+  const result = await db.query(
+    `SELECT 'student' AS user_type, id, email, password, firstname AS name FROM students WHERE id = $1
+     UNION ALL SELECT 'company', id, email, password, name FROM companies WHERE id = $1
+     UNION ALL SELECT 'admin', id, email, password, 'Administrator' FROM admins WHERE id = $1
+     LIMIT 1`,
+    [id]
+  );
+  return result.rows[0] || null;
+};
+
+// Sessions end, and so do notifications on devices: the next sign-in on a device brings them back.
+const endSessions = async (client, userType, userId) => {
+  await client.query("DELETE FROM refresh_tokens WHERE user_id = $1", [userId]);
+  await client.query("DELETE FROM push_subscriptions WHERE recipient_type = $1 AND recipient_id = $2", [userType, userId]);
+};
+
+/** Store the new password, end every session and cancel reset codes that are still open. */
+const changePassword = async ({ userType, userId, passwordHash }) =>
+  db.withTransaction(async (client) => {
+    await client.query(
+      `UPDATE ${tableFor(userType)} SET password = $1, password_changed_at = now(), updated_at = now() WHERE id = $2`,
+      [passwordHash, userId]
+    );
+    await client.query(
+      "UPDATE password_resets SET used_at = now() WHERE user_type = $1 AND user_id = $2 AND used_at IS NULL",
+      [userType, userId]
+    );
+    await endSessions(client, userType, userId);
+  });
+
 /** Store a new code. Earlier codes of the account stop working. */
 const createCode = async ({ userType, userId, codeHash, expiresAt }) =>
   db.withTransaction(async (client) => {
@@ -92,8 +124,8 @@ const consume = async ({ resetId, userType, userId, passwordHash }) =>
         WHERE id = $2`,
       [passwordHash, userId]
     );
-    await client.query("DELETE FROM refresh_tokens WHERE user_id = $1", [userId]);
+    await endSessions(client, userType, userId);
     return true;
   });
 
-module.exports = { findPasswordState, recentRequests, createCode, takeAttempt, consume };
+module.exports = { findAccount, findPasswordState, recentRequests, createCode, takeAttempt, consume, changePassword };

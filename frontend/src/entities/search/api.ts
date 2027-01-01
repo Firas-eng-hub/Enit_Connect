@@ -43,6 +43,11 @@ export interface SavedSearch {
     updatedAt: string;
 }
 
+export interface CompanyOption {
+    id: string;
+    name: string;
+}
+
 export const searchApi = {
     advancedSearch: (filters: SearchFilters) => {
         const params = new URLSearchParams();
@@ -59,6 +64,9 @@ export const searchApi = {
         if (filters.offset) params.set('offset', String(filters.offset));
         return httpClient.get<SearchResponse>(`/api/search/offers/advanced?${params}`);
     },
+
+    listCompanies: () =>
+        httpClient.get<CompanyOption[]>('/api/search/companies'),
 
     listSaved: () =>
         httpClient.get<SavedSearch[]>('/api/search/saved'),

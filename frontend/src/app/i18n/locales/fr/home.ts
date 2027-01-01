@@ -52,6 +52,8 @@ const home = {
     timeline: 'Chronologie',
     startDate: 'Date de début',
     endDate: 'Date de fin (facultatif)',
+    applyBy: "Dernier jour pour postuler (facultatif)",
+    applyByHint: "Un rappel part 3 jours avant aux étudiants concernés.",
     hiringPipeline: 'Pipeline de recrutement',
     newOffer: 'Nouvelle offre',
     confirmDeleteOffer: 'Êtes-vous sûr de vouloir supprimer cette offre ?',

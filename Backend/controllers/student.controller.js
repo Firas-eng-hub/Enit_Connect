@@ -19,6 +19,7 @@ const {
   refreshTokenRepository,
 } = require("../repositories");
 const { isUuid, pickAllowed } = require("../utils/validation");
+const { tunisDay } = require("../utils/days");
 const { parseLimit, parseOffset } = require("../utils/pagination");
 
 // A well-formed bcrypt hash of a discarded random value. Compared against when
@@ -82,6 +83,10 @@ exports.apply = async (req, res) => {
     const offer = await offerRepository.findById(req.params.id);
     if (!offer) {
       return res.status(404).send({ message: "Offer not found!" });
+    }
+
+    if (offer.apply_by && offer.apply_by < tunisDay()) {
+      return res.status(409).send({ message: "Applications for this offer are closed.", code: "closed" });
     }
 
     // The snapshot keeps the application readable for the company if the account is deleted.

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { GOLD } from '../canvas/colors';
 import { useReducedMotion } from '../hooks';
 import { StructureEngine, type StructureOptions } from './engine';
 import type { ModelId } from './models';
@@ -14,7 +15,6 @@ interface StructureSceneProps {
 }
 
 const LINE = '#ffffff';
-const ACCENT = '#ffcc00';
 
 export function StructureScene({ model, place, paused = false, ready = true, className }: StructureSceneProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -23,7 +23,7 @@ export function StructureScene({ model, place, paused = false, ready = true, cla
 
   useEffect(() => {
     if (!canvas.current) return;
-    const created = new StructureEngine(canvas.current, 'parts', { line: LINE, accent: ACCENT, place, still });
+    const created = new StructureEngine(canvas.current, 'parts', { line: LINE, accent: GOLD, place, still });
     engine.current = created;
     return () => created.destroy();
   }, [place, still]);

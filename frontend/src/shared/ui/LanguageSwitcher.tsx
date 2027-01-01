@@ -30,7 +30,7 @@ export function LanguageSwitcher({ variant = 'compact', className }: LanguageSwi
     if (variant === 'settings') {
         return (
             <div>
-                <p id="language-label" className="block text-sm font-medium text-ink mb-2">
+                <p id="language-label" className="sr-only">
                     {t('settings.language.language')}
                 </p>
                 <div role="radiogroup" aria-labelledby="language-label" className="inline-flex rounded-md border border-neutral-300 bg-surface p-0.5">

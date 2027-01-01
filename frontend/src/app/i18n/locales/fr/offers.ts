@@ -17,6 +17,9 @@ const offers = {
     browseOffersSubtitle: 'Trouvez et postulez à des stages et des offres d\'emploi',
     filterByType: 'Filtrer par type :',
     allOffers: 'Toutes les offres',
+    applyBefore: "Postulez jusqu’au {{date}}",
+    closed: "Candidatures closes",
+    gone: "Cette offre n’est plus en ligne.",
     noFilterOffers: 'Aucune offre {{type}} trouvée',
     noFilterOffersHint: 'Essayez un autre type d\'offre pour voir plus d\'opportunités.',
 };

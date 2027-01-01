@@ -374,7 +374,7 @@ function industrial(): Model {
   });
 }
 
-/** The ENIT diamond: four blocks, the top one in yellow. */
+/** The ENIT diamond: four blocks, the top one in gold. */
 function emblem(): Model {
   const kit = new Kit();
   const square = (half: number, z: number): Point[] => {

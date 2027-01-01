@@ -10,16 +10,18 @@ const sseManager = require("./sse.manager");
  *
  * @param {Array<'student'|'company'>} audiences
  * @param {{ topic: string, title: string, message: string, type?: string, extra?: object,
- *   links?: Record<string, string> }} payload `links` is the page to open, per audience
+ *   links?: Record<string, string>, except?: string[] }} payload `links` is the page to open, per
+ *   audience; `except` are account ids that were already told personally
  * @param {string} label used in logs
  * @returns {Promise<void>} resolves when every announcement has settled (for tests)
  */
-const broadcastInBackground = (audiences, { links = {}, extra = {}, ...payload }, label) => {
+const broadcastInBackground = (audiences, { links = {}, extra = {}, except = [], ...payload }, label) => {
   const tasks = audiences.map(async (audience) => {
     try {
       const row = await announcementRepository.publish({ audience, ...payload, extra: { ...extra, link: links[audience] } });
+      if (except.length) await announcementRepository.hideFrom(row.id, except);
       sseManager.broadcastToType(audience, "notification", { id: row.id });
-      await push.announce(row);
+      await push.announce(row, except);
     } catch (err) {
       console.warn(`${label}: ${audience} announcement failed:`, err.message || err);
     }

@@ -27,6 +27,14 @@ const publish = async ({ audience, topic, title, message, type = "info", extra =
   return result.rows[0];
 };
 
+/** Hide an announcement from people who already got a personal notification about the same thing. */
+const hideFrom = (id, recipientIds) =>
+  db.query(
+    `INSERT INTO announcement_receipts (announcement_id, recipient_id, dismissed)
+     SELECT $1, unnest($2::uuid[]), true ON CONFLICT DO NOTHING`,
+    [id, recipientIds]
+  );
+
 const listFor = async (reader) => {
   const result = await db.query(
     `SELECT a.id, a.title, a.message, a.type, a.extra, a.created_at, r.read_at IS NOT NULL AS read
@@ -54,4 +62,4 @@ const settle = async (reader, { id = null, dismissed = false } = {}) => {
   return result.rowCount;
 };
 
-module.exports = { countUnread, listFor, publish, settle };
+module.exports = { countUnread, hideFrom, listFor, publish, settle };

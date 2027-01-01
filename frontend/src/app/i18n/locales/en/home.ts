@@ -54,6 +54,8 @@ const home = {
     timeline: 'Timeline',
     startDate: 'Start date',
     endDate: 'End date (optional)',
+    applyBy: "Last day to apply (optional)",
+    applyByHint: "Students with a matching alert are reminded 3 days before.",
     hiringPipeline: 'Hiring pipeline',
     newOffer: 'New offer',
     confirmDeleteOffer: 'Are you sure you want to delete this offer?',

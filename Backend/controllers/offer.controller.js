@@ -1,5 +1,5 @@
 const { serverError } = require("../utils/http");
-const { broadcastInBackground } = require("../helpers/broadcast-notify");
+const offerNotices = require("../helpers/offer-notices");
 const { notify } = require("../helpers/notices");
 const {
   offerRepository,
@@ -7,7 +7,6 @@ const {
   offerViewRepository,
 } = require("../repositories");
 const { isUuid, pickAllowed } = require("../utils/validation");
-const { offerTopic } = require("../utils/notification-preferences");
 
 const allowedSearchFields = {
   title: "title",
@@ -58,6 +57,7 @@ exports.addOffer = async (req, res) => {
       type: req.body.type,
       start,
       end,
+      applyBy: req.body.apply_by,
       content: req.body.content,
       companyId: req.id,
       createdAt: req.body.createdat || new Date(),
@@ -70,18 +70,8 @@ exports.addOffer = async (req, res) => {
       if (company?.name) {
         companyName = company.name;
       }
-      // Reaches the students who follow this type of offer, off the request path.
-      broadcastInBackground(
-        ["student"],
-        {
-          topic: offerTopic(offer.type),
-          title: "New offer",
-          message: `${companyName} published "${offer.title}".`,
-          extra: { key: "newOffer", params: { company: companyName, offer: offer.title } },
-          links: { student: "/user/offers" },
-        },
-        "Offer created"
-      );
+      // Off the request path.
+      offerNotices.published(offer, companyName);
     } catch (notifyError) {
       console.warn("Offer created but notifications failed:", notifyError.message || notifyError);
     }
@@ -204,6 +194,7 @@ exports.updateOffer = async (req, res) => {
       type: req.body.type,
       start: req.body.start || req.body.start_date,
       end: req.body.end || req.body.end_date,
+      applyBy: req.body.apply_by === undefined ? existing.apply_by : req.body.apply_by,
       content: req.body.content,
       docs: req.body.docs,
     });

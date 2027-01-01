@@ -17,6 +17,9 @@ const offers = {
     browseOffersSubtitle: 'Find and apply to internships and job opportunities',
     filterByType: 'Offer type',
     allOffers: 'All',
+    applyBefore: "Apply by {{date}}",
+    closed: "Applications closed",
+    gone: "This offer is no longer online.",
     noFilterOffers: 'No {{type}} offers found',
     noFilterOffersHint: 'Try selecting a different offer type to see more opportunities.',
 };

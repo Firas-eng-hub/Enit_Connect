@@ -4,7 +4,7 @@ const rateLimit = require('express-rate-limit');
 const authController = require("../controllers/auth.controller");
 const { authJwt, validation } = require("../middlewares");
 const passwordController = require("../controllers/password.controller");
-const { forgotPasswordLimiter, resetPasswordLimiter } = require("../middlewares/rateLimiters");
+const { changePasswordLimiter, forgotPasswordLimiter, resetPasswordLimiter } = require("../middlewares/rateLimiters");
 
 // Rate limiter for auth endpoints
 const authLimiter = rateLimit({
@@ -43,6 +43,14 @@ router.post(
   resetPasswordLimiter,
   validation.validate(validation.schemas.passwordReset),
   passwordController.resetPassword
+);
+// Password change by a signed-in account
+router.post(
+  "/password/change",
+  authJwt.verifyAccount,
+  changePasswordLimiter,
+  validation.validate(validation.schemas.passwordChange),
+  passwordController.changePassword
 );
 
 module.exports = router;

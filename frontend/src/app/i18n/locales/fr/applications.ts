@@ -136,6 +136,7 @@ const applications = {
         already: 'Candidature envoyée',
         seeStatus: 'Voir le suivi : {{status}}',
         duplicate: 'Vous avez déjà postulé à cette offre.',
+        closed: "Les candidatures pour cette offre sont closes.",
         cv: 'CV (facultatif)',
         noCv: 'Aucun CV',
         uploadCv: 'Envoyer un CV',

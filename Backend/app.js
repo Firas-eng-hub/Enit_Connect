@@ -22,6 +22,7 @@ const stats_routes = require("./routes/stats.routes");
 const matching_routes = require("./routes/matching.routes");
 const search_routes = require("./routes/search.routes");
 const companyStats_routes = require("./routes/companyStats.routes");
+const cron_routes = require("./routes/cron.routes");
 const db = require("./db");
 const app = express();
 const path = require('path');
@@ -186,6 +187,7 @@ app.use("/api/admin/stats", stats_routes);
 app.use("/api/student/matching", matching_routes);
 app.use("/api/search", search_routes);
 app.use("/api/company/stats", companyStats_routes);
+app.use("/api/cron", cron_routes);
 
 // ============================================
 // Error Handling Middleware (must be last)

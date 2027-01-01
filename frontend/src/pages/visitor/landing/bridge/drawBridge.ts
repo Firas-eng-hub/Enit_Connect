@@ -1,3 +1,4 @@
+import { GOLD, NAVY, PALE } from '../canvas/colors';
 import { clamp, easeInOut, easeOut, mix, span } from '../canvas/loop';
 
 // Drawing units: 1000 wide, y grows upwards, the deck is at DECK and the water at WATER.
@@ -11,10 +12,6 @@ const PANEL = (RIGHT - LEFT) / PANELS;
 const PYLONS = [325, 675];
 const CABLES = 8;
 const CENTRE = (LEFT + RIGHT) / 2;
-
-const INK = '#0f1c82';
-const YELLOW = '#ffcc00';
-const PALE = '#e6eafb';
 
 /** Share of the scroll where each of the five steps starts. */
 export const STEP_STARTS = [0, 0.2, 0.42, 0.64, 0.82];
@@ -79,7 +76,7 @@ export function drawBridge(ctx: CanvasRenderingContext2D, width: number, height:
   const px = 1 / scale;
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
-  ctx.strokeStyle = INK;
+  ctx.strokeStyle = NAVY;
 
   const crossing = span(progress, STEP_STARTS[4], 0.97);
   const traveller = mix(LEFT - 60, RIGHT + 45, easeInOut(crossing));
@@ -130,7 +127,7 @@ export function drawBridge(ctx: CanvasRenderingContext2D, width: number, height:
     if (grown <= 0) return;
     const y = mix(-30, TOP, grown);
     const half = (at: number) => mix(15, 5, (at + 30) / (TOP + 30));
-    ctx.fillStyle = INK;
+    ctx.fillStyle = NAVY;
     ctx.beginPath();
     polyline(ctx, [[x - half(-30), -30], [x - half(y), y], [x + half(y), y], [x + half(-30), -30]]);
     ctx.fill();
@@ -151,7 +148,7 @@ export function drawBridge(ctx: CanvasRenderingContext2D, width: number, height:
     const y0 = DECK - sag(x) + drop;
     const y1 = DECK - sag(x + PANEL) + drop;
     ctx.globalAlpha = Math.min(1, placed * 3);
-    ctx.fillStyle = closing ? YELLOW : INK;
+    ctx.fillStyle = closing ? GOLD : NAVY;
     ctx.beginPath();
     polyline(ctx, [[x, y0], [x + PANEL, y1], [x + PANEL, y1 - 5], [x, y0 - 5]]);
     ctx.fill();
@@ -186,7 +183,7 @@ export function drawBridge(ctx: CanvasRenderingContext2D, width: number, height:
         const to = [x, DECK - sag(x)];
         const end = [mix(from[0], to[0], drawn), mix(from[1], to[1], drawn)];
         const ring = drawn === 1 ? Math.sin(time * 34 + k) * 5 * fresh : 0;
-        ctx.strokeStyle = fresh > 0.05 ? YELLOW : INK;
+        ctx.strokeStyle = fresh > 0.05 ? GOLD : NAVY;
         ctx.lineWidth = (fresh > 0.05 ? 3 : 1.5) * px;
         ctx.beginPath();
         ctx.moveTo(from[0], from[1]);
@@ -195,7 +192,7 @@ export function drawBridge(ctx: CanvasRenderingContext2D, width: number, height:
       }
     }
   });
-  ctx.strokeStyle = INK;
+  ctx.strokeStyle = NAVY;
 
   // Step 5: the crossing. Lamps light up behind the traveller.
   if (crossing > 0) {
@@ -207,7 +204,7 @@ export function drawBridge(ctx: CanvasRenderingContext2D, width: number, height:
       ctx.beginPath();
       polyline(ctx, [[x, y], [x, y + 24 * on]]);
       ctx.stroke();
-      ctx.fillStyle = YELLOW;
+      ctx.fillStyle = GOLD;
       ctx.beginPath();
       ctx.arc(x, y + 24 * on, 4.5 * on, 0, Math.PI * 2);
       ctx.fill();
@@ -229,14 +226,14 @@ function drawBuildings(ctx: CanvasRenderingContext2D, px: number, crossing: numb
     ctx.stroke();
   };
   block(-20, DECK, 104, 62, '#ffffff');
-  block(-28, DECK + 62, 120, 9, INK);
+  block(-28, DECK + 62, 120, 9, NAVY);
   for (let i = 0; i < 6; i += 1) block(-10 + i * 16, DECK, 6, 52, PALE);
   // The school's diamond, on the roof
   ctx.save();
   ctx.translate(32, DECK + 96);
   ctx.rotate(Math.PI / 4);
   [[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(([x, y], i) => {
-    ctx.fillStyle = i === 0 ? YELLOW : INK;
+    ctx.fillStyle = i === 0 ? GOLD : NAVY;
     ctx.fillRect(x * 8 - 7, y * 8 - 7, 14, 14);
   });
   ctx.restore();
@@ -247,7 +244,7 @@ function drawBuildings(ctx: CanvasRenderingContext2D, px: number, crossing: numb
   for (let row = 0; row < 7; row += 1) {
     for (let col = 0; col < 3; col += 1) {
       const lit = arrived * 21 > (row * 3 + col * 5) % 21;
-      block(914 + col * 22, DECK + 20 + row * 22, 14, 12, lit ? YELLOW : PALE);
+      block(914 + col * 22, DECK + 20 + row * 22, 14, 12, lit ? GOLD : PALE);
     }
   }
 }
@@ -262,11 +259,11 @@ function drawTraveller(ctx: CanvasRenderingContext2D, px: number, x: number, y: 
   polyline(ctx, [[x - swing, y + 21], [x + 1, y + 30], [x + swing, y + 21]]);
   ctx.stroke();
   // Hard hat
-  ctx.fillStyle = INK;
+  ctx.fillStyle = NAVY;
   ctx.beginPath();
   ctx.arc(x + 1, y + 39, 5.5, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = YELLOW;
+  ctx.fillStyle = GOLD;
   ctx.beginPath();
   ctx.arc(x + 1, y + 40, 7.5, 0, Math.PI);
   ctx.fill();

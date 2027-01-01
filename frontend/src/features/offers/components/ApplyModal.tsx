@@ -13,7 +13,7 @@ import { parsePortfolioUrl } from '../lib/portfolio';
 import { CvPicker } from './CvPicker';
 
 const MAX_LENGTH = 10000;
-const KNOWN_ERRORS = ['duplicate', 'cv_missing', 'cv_format', 'cv_blocked'];
+const KNOWN_ERRORS = ['duplicate', 'closed', 'cv_missing', 'cv_format', 'cv_blocked'];
 
 interface ApplyModalProps {
   offer: Offer | null;

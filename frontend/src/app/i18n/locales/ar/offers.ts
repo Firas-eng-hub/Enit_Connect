@@ -17,6 +17,9 @@ const offers = {
     browseOffersSubtitle: 'ابحث وتقدم لفرص التدريب والعمل',
     filterByType: 'تصفية حسب النوع:',
     allOffers: 'جميع العروض',
+    applyBefore: "آخر أجل للترشح {{date}}",
+    closed: "أُغلق باب الترشح",
+    gone: "لم يعد هذا العرض متاحًا.",
     noFilterOffers: 'لا توجد عروض {{type}}',
     noFilterOffersHint: 'حاول اختيار نوع آخر لمشاهدة المزيد من الفرص.',
 };

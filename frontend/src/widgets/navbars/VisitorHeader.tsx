@@ -14,16 +14,16 @@ const isScrolled = () => window.scrollY > 16;
 
 interface VisitorHeaderProps {
   navItems: { path: string; label: string }[];
-  /** The page opens with the blue hero, which runs under the header (76px high, see landing.css). */
+  /** The page opens with the navy hero, which runs under the header (76px high, see landing.css). */
   overHero: boolean;
 }
 
-/** Part of the blue hero while the page is at the top; a white bar from then on. */
+/** Part of the navy hero while the page is at the top; a white bar from then on. */
 export function VisitorHeader({ navItems, overHero }: VisitorHeaderProps) {
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
   const scrolled = useSyncExternalStore(subscribeScroll, isScrolled, () => false);
-  const onBlue = overHero && !scrolled && !menuOpen;
+  const onHero = overHero && !scrolled && !menuOpen;
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -44,12 +44,12 @@ export function VisitorHeader({ navItems, overHero }: VisitorHeaderProps) {
       <header
         className={cn(
           'sticky top-0 z-40 border-b transition-colors duration-300',
-          onBlue ? 'border-transparent text-white [&_:focus-visible]:outline-white' : 'border-line bg-surface text-logo-blue'
+          onHero ? 'border-transparent text-white [&_:focus-visible]:outline-white' : 'border-line bg-surface text-ink'
         )}
       >
         <div className="mx-auto flex h-[75px] max-w-[1200px] items-center gap-8 px-4 sm:px-6 lg:px-8">
           <Link to="/visitor/news" className="flex shrink-0 items-center gap-2.5">
-            <img src={onBlue ? enitLogoWhite : enitLogo} alt="" className="h-10 w-10 object-contain" />
+            <img src={onHero ? enitLogoWhite : enitLogo} alt="" className="h-10 w-10 object-contain" />
             <span className="text-lg font-semibold">ENIT Connect</span>
           </Link>
 
@@ -62,7 +62,7 @@ export function VisitorHeader({ navItems, overHero }: VisitorHeaderProps) {
                     className={({ isActive }) =>
                       cn(
                         'block border-b-[3px] pb-1 pt-[7px] text-base font-medium transition-colors',
-                        isActive ? 'border-logo-yellow' : 'border-transparent hover:border-current'
+                        isActive ? 'border-gold' : 'border-transparent hover:border-current'
                       )
                     }
                   >
@@ -74,10 +74,10 @@ export function VisitorHeader({ navItems, overHero }: VisitorHeaderProps) {
           </nav>
 
           <div className="ms-auto hidden items-center gap-2 md:flex">
-            <LanguageSwitcher variant="menu" className={onBlue ? 'hover:bg-white/10' : 'hover:bg-canvas'} />
+            <LanguageSwitcher variant="menu" className={onHero ? 'hover:bg-white/10' : 'hover:bg-canvas'} />
             <Link
               to="/login"
-              className={cn('inline-flex h-10 items-center rounded-md px-3 text-sm font-medium', onBlue ? 'hover:bg-white/10' : 'hover:bg-canvas')}
+              className={cn('inline-flex h-10 items-center rounded-md px-3 text-sm font-medium', onHero ? 'hover:bg-white/10' : 'hover:bg-canvas')}
             >
               {t('visitor.nav.signIn')}
             </Link>
@@ -85,7 +85,7 @@ export function VisitorHeader({ navItems, overHero }: VisitorHeaderProps) {
               to="/register"
               className={cn(
                 'ms-1 inline-flex h-10 items-center rounded-md border px-4 text-sm font-medium transition-colors',
-                onBlue ? 'border-white hover:bg-white hover:text-logo-blue' : 'border-logo-blue bg-logo-blue text-white hover:bg-[#1b2ba6]'
+                onHero ? 'border-white hover:bg-white hover:text-ink' : 'border-ink bg-ink text-white hover:bg-primary-800'
               )}
             >
               {t('visitor.nav.createAccount')}
@@ -127,7 +127,7 @@ export function VisitorHeader({ navItems, overHero }: VisitorHeaderProps) {
                     className={({ isActive }) =>
                       cn(
                         'block rounded-md px-3 py-2 text-2xl font-semibold',
-                        isActive ? 'bg-canvas text-logo-blue' : 'text-body'
+                        isActive ? 'bg-canvas text-ink' : 'text-body'
                       )
                     }
                   >
@@ -139,13 +139,13 @@ export function VisitorHeader({ navItems, overHero }: VisitorHeaderProps) {
             <div className="menu-item-in mt-6 grid grid-cols-2 gap-2 border-t border-line pt-6" style={{ animationDelay: `${navItems.length * 60}ms` }}>
               <Link
                 to="/login"
-                className="inline-flex h-10 items-center justify-center rounded-md border border-neutral-300 text-sm font-medium text-logo-blue"
+                className="inline-flex h-10 items-center justify-center rounded-md border border-neutral-300 text-sm font-medium text-ink"
               >
                 {t('visitor.nav.signIn')}
               </Link>
               <Link
                 to="/register"
-                className="inline-flex h-10 items-center justify-center rounded-md bg-logo-blue text-sm font-medium text-white"
+                className="inline-flex h-10 items-center justify-center rounded-md bg-ink text-sm font-medium text-white"
               >
                 {t('visitor.nav.createAccount')}
               </Link>

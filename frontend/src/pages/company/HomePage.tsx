@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { Plus } from 'lucide-react';
 import httpClient from '@/shared/api/httpClient';
 import { formatDate, getApiErrorMessage } from '@/shared/lib/utils';
+import { isClosed, today } from '@/entities/offer/lib';
 import type { Offer } from '@/entities/offer/types';
 import type { News } from '@/entities/news/types';
 import { isNewsVisibleTo } from '@/entities/news/lib';
@@ -46,6 +47,11 @@ export function HomePage() {
           type: z.enum(OFFER_TYPES),
           start: z.string().min(1, t('companyHome.v.start')),
           end: z.string().optional(),
+          applyBy: z.string().optional(),
+        })
+        .refine((data) => !data.applyBy || data.applyBy >= today(), {
+          message: t('companyHome.v.applyBy'),
+          path: ['applyBy'],
         })
         .refine((data) => !data.end || data.end > data.start, {
           message: t('companyHome.v.end'),
@@ -105,7 +111,7 @@ export function HomePage() {
     setFormError(null);
   };
 
-  const onSubmit = async (data: OfferFormData) => {
+  const onSubmit = async ({ applyBy, ...data }: OfferFormData) => {
     setSubmitting(true);
     setFormError(null);
     try {
@@ -117,6 +123,7 @@ export function HomePage() {
         end: normalizedEnd,
         start_date: data.start || '',
         end_date: normalizedEnd,
+        apply_by: applyBy || undefined,
         companyid: companyId,
         createdat: new Date().toISOString(),
       });
@@ -161,7 +168,7 @@ export function HomePage() {
       <dl className="grid grid-cols-2 divide-x divide-line rounded-lg border border-line bg-surface rtl:divide-x-reverse">
         <div className="px-5 py-4">
           <dt className="text-sm text-muted-foreground">{t('home.activeOffers')}</dt>
-          <dd className="mt-1 text-2xl font-semibold text-ink tabular-nums">{loading ? '–' : offers.length}</dd>
+          <dd className="mt-1 text-2xl font-semibold text-ink tabular-nums">{loading ? '–' : offers.filter((offer) => !isClosed(offer)).length}</dd>
         </div>
         <div className="px-5 py-4">
           <dt className="text-sm text-muted-foreground">{t('home.totalApplicants')}</dt>
@@ -205,6 +212,11 @@ export function HomePage() {
                     <td className="whitespace-nowrap text-muted-foreground">
                       {offer.start ? formatDate(offer.start) : '–'}
                       {offer.end ? ` – ${formatDate(offer.end)}` : ''}
+                      {offer.applyBy && (
+                        <span className="block text-xs">
+                          {isClosed(offer) ? t('offers.closed') : t('offers.applyBefore', { date: formatDate(offer.applyBy) })}
+                        </span>
+                      )}
                     </td>
                     <td className="text-end tabular-nums">{offer.candidacies?.length || 0}</td>
                     <td>
@@ -284,6 +296,15 @@ export function HomePage() {
             <Input id="offer-start" type="date" label={t('home.startDate')} error={errors.start?.message} {...register('start')} />
             <Input id="offer-end" type="date" label={t('home.endDate')} error={errors.end?.message} {...register('end')} />
           </div>
+          <Input
+            id="offer-apply-by"
+            type="date"
+            min={today()}
+            label={t('home.applyBy')}
+            helperText={t('home.applyByHint')}
+            error={errors.applyBy?.message}
+            {...register('applyBy')}
+          />
           <DialogFooter>
             <Button variant="secondary" onClick={closeForm}>{t('common.cancel')}</Button>
             <Button type="submit" isLoading={submitting}>{t('home.createOffer')}</Button>

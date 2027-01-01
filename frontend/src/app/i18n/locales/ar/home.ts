@@ -52,6 +52,8 @@ const home = {
     timeline: 'الجدول الزمني',
     startDate: 'تاريخ البداية',
     endDate: 'تاريخ الانتهاء (اختياري)',
+    applyBy: "آخر يوم للترشح (اختياري)",
+    applyByHint: "يصل تذكير قبل 3 أيام إلى الطلبة المعنيين.",
     hiringPipeline: 'مسار التوظيف',
     newOffer: 'عرض جديد',
     confirmDeleteOffer: 'هل أنت متأكد من حذف هذا العرض؟',

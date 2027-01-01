@@ -51,7 +51,8 @@ exports.sendConfirmationEmail = (name, email, confirmationCode) => {
 
 /**
  * Transactional notice in the shared layout (emails/notice): password resets, application
- * updates, mentoring. Every value is escaped by Pug. Sending happens in the background.
+ * updates, mentoring. Every value is escaped by Pug. Sending happens in the background; the
+ * returned promise is only for callers that send many and want to go a few at a time.
  */
 exports.sendNotice = ({ to, subject, heading, paragraphs = [], code, quote, details = [], action, footer, attachments }) => {
     if (!to) return;
@@ -60,7 +61,7 @@ exports.sendNotice = ({ to, subject, heading, paragraphs = [], code, quote, deta
         return;
     }
 
-    runInBackground(emailsender.send({
+    return runInBackground(emailsender.send({
         template: 'notice',
         message: {
             from: `ENIT Connect <${process.env.EMAIL_USER}>`,

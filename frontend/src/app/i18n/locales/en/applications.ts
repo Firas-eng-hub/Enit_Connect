@@ -136,6 +136,7 @@ const applications = {
         already: 'Applied',
         seeStatus: 'See status: {{status}}',
         duplicate: 'You already applied to this offer.',
+        closed: "Applications for this offer are closed.",
         cv: 'CV (optional)',
         noCv: 'No CV',
         uploadCv: 'Upload a CV',

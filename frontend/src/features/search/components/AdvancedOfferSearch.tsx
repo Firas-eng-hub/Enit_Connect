@@ -1,21 +1,22 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import {
     Search as SearchIcon,
     Filter,
     ChevronDown,
     ChevronUp,
-    Bookmark,
-    BookmarkPlus,
+    Bell,
     Building2,
     Calendar,
-    X,
 } from 'lucide-react';
-import { searchApi } from '@/entities/search/api';
+import { searchApi, type CompanyOption } from '@/entities/search/api';
 import type { SearchFilters, SearchOffer, SavedSearch } from '@/entities/search/api';
 import { cn, formatDate } from '@/shared/lib/utils';
-import httpClient from '@/shared/api/httpClient';
 import { useToastHelpers } from '@/shared/ui';
+import { useOfferTypeLabel } from '@/features/offers/components';
+import { SavedSearchBar } from './SavedSearchBar';
+import { SaveSearchDialog } from './SaveSearchDialog';
 
 const OFFER_TYPES = ['PFA', 'PFE', 'Intership', 'Job'];
 
@@ -26,18 +27,10 @@ const typeColors: Record<string, string> = {
     Job: 'bg-amber-100 text-amber-700 border-amber-200',
 };
 
-interface CompanyOption {
-    _id: string;
-    name: string;
-}
-
-interface AdvancedOfferSearchProps {
-    onSelectOffer?: (offer: SearchOffer) => void;
-}
-
-export function AdvancedOfferSearch({ onSelectOffer }: AdvancedOfferSearchProps) {
-  const { t } = useTranslation();
+export function AdvancedOfferSearch() {
+    const { t } = useTranslation();
     const toast = useToastHelpers();
+    const typeLabel = useOfferTypeLabel();
     const [query, setQuery] = useState('');
     const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
     const [companyId, setCompanyId] = useState('');
@@ -54,13 +47,12 @@ export function AdvancedOfferSearch({ onSelectOffer }: AdvancedOfferSearchProps)
 
     const [companies, setCompanies] = useState<CompanyOption[]>([]);
     const [savedSearches, setSavedSearches] = useState<SavedSearch[]>([]);
-    const [showSaveModal, setShowSaveModal] = useState(false);
-    const [saveName, setSaveName] = useState('');
+    const [saving, setSaving] = useState(false);
 
     const PAGE_SIZE = 12;
 
     useEffect(() => {
-        httpClient.get('/api/company/list').then((res) => setCompanies(res.data || [])).catch(() => { });
+        searchApi.listCompanies().then((res) => setCompanies(res.data || [])).catch(() => { });
         searchApi.listSaved().then((res) => setSavedSearches(res.data || [])).catch(() => { });
     }, []);
 
@@ -80,11 +72,11 @@ export function AdvancedOfferSearch({ onSelectOffer }: AdvancedOfferSearchProps)
     );
 
     const performSearch = useCallback(
-        async (page = 0) => {
+        async (page = 0, filters = buildFilters(page)) => {
             setLoading(true);
             setSearched(true);
             try {
-                const res = await searchApi.advancedSearch(buildFilters(page));
+                const res = await searchApi.advancedSearch(filters);
                 setResults(res.data.offers);
                 setTotalCount(res.data.totalCount);
                 setCurrentPage(page);
@@ -121,35 +113,42 @@ export function AdvancedOfferSearch({ onSelectOffer }: AdvancedOfferSearchProps)
         setResults([]);
     };
 
-    const handleSaveSearch = async () => {
-        if (!saveName.trim()) return;
+    const handleSave = async (search: { name: string; notify: boolean }) => {
         try {
-            const res = await searchApi.createSaved({
-                name: saveName,
-                filters: buildFilters(0),
-            });
+            // The page of the results isn't part of the search.
+            const filters = { ...buildFilters(0), limit: undefined, offset: undefined };
+            const res = await searchApi.createSaved({ ...search, filters });
             setSavedSearches((prev) => [res.data, ...prev]);
-            setShowSaveModal(false);
-            setSaveName('');
+            setSaving(false);
+            if (search.notify) toast.success(t('search.alertsOn', { name: search.name }));
+        } catch (err) {
+            const full = (err as { response?: { data?: { code?: string } } })?.response?.data?.code === 'too_many';
+            toast.error(t(full ? 'search.tooMany' : 'pagesMisc.searchSaveFailed'));
+        }
+    };
+
+    const runSaved = (saved: SavedSearch) => {
+        const f = saved.filters;
+        setQuery(f.q || '');
+        setSelectedTypes(Array.isArray(f.type) ? f.type : f.type ? [f.type] : []);
+        setCompanyId(f.companyId || '');
+        setDateFrom(f.dateFrom || '');
+        setDateTo(f.dateTo || '');
+        setActiveOnly(f.active || false);
+        void performSearch(0, { ...f, sort: 'date', limit: PAGE_SIZE, offset: 0 });
+    };
+
+    const toggleAlerts = async (saved: SavedSearch) => {
+        try {
+            const res = await searchApi.updateSaved(saved.id, { notify: !saved.notify });
+            setSavedSearches((prev) => prev.map((s) => (s.id === saved.id ? res.data : s)));
+            toast.success(t(res.data.notify ? 'search.alertsOn' : 'search.alertsOff', { name: saved.name }));
         } catch {
             toast.error(t('pagesMisc.searchSaveFailed'));
         }
     };
 
-    const loadSavedSearch = (saved: SavedSearch) => {
-        const f = saved.filters;
-        setQuery(f.q || '');
-        setSelectedTypes(
-            Array.isArray(f.type) ? f.type : f.type ? [f.type] : []
-        );
-        setCompanyId(f.companyId || '');
-        setDateFrom(f.dateFrom || '');
-        setDateTo(f.dateTo || '');
-        setActiveOnly(f.active || false);
-        setTimeout(() => performSearch(0), 0);
-    };
-
-    const deleteSavedSearch = async (id: string) => {
+    const deleteSaved = async ({ id }: SavedSearch) => {
         try {
             await searchApi.deleteSaved(id);
             setSavedSearches((prev) => prev.filter((s) => s.id !== id));
@@ -163,30 +162,7 @@ export function AdvancedOfferSearch({ onSelectOffer }: AdvancedOfferSearchProps)
 
     return (
         <div>
-            {/* Saved searches bar */}
-            {savedSearches.length > 0 && (
-                <div className="flex items-center gap-2 mb-4 overflow-x-auto pb-2">
-                    <Bookmark className="w-4 h-4 text-gray-400 shrink-0" />
-                    {savedSearches.map((s) => (
-                        <div
-                            key={s.id}
-                            className="flex items-center gap-1 px-3 py-1.5 bg-primary-50 text-primary-700 rounded-full text-sm font-medium shrink-0 hover:bg-primary-100 transition-colors group"
-                        >
-                            <button type="button" onClick={() => loadSavedSearch(s)} className="rounded-sm">
-                                {s.name}
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => deleteSavedSearch(s.id)}
-                                aria-label={t('search.deleteSavedSearch', { name: s.name })}
-                                className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity ms-1 rounded-sm"
-                            >
-                                <X className="w-3 h-3" aria-hidden="true" />
-                            </button>
-                        </div>
-                    ))}
-                </div>
-            )}
+            <SavedSearchBar searches={savedSearches} onRun={runSaved} onToggleAlerts={toggleAlerts} onDelete={deleteSaved} />
 
             {/* Search form */}
             <form onSubmit={handleSubmit} className="bg-white rounded-2xl p-6 border border-gray-200 mb-6">
@@ -240,7 +216,7 @@ export function AdvancedOfferSearch({ onSelectOffer }: AdvancedOfferSearchProps)
                                                 : 'bg-gray-50 text-gray-500 border-gray-200 hover:bg-gray-100'
                                         )}
                                     >
-                                        {type}
+                                        {typeLabel(type)}
                                     </button>
                                 ))}
                             </div>
@@ -257,7 +233,7 @@ export function AdvancedOfferSearch({ onSelectOffer }: AdvancedOfferSearchProps)
                                 >
                                     <option value="">{t('search.allCompanies')}</option>
                                     {companies.map((c) => (
-                                        <option key={c._id} value={c._id}>
+                                        <option key={c.id} value={c.id}>
                                             {c.name}
                                         </option>
                                     ))}
@@ -317,11 +293,11 @@ export function AdvancedOfferSearch({ onSelectOffer }: AdvancedOfferSearchProps)
                     {searched && (
                         <button
                             type="button"
-                            onClick={() => setShowSaveModal(true)}
-                            className="px-4 py-3 border border-primary-300 text-primary-700 rounded-xl hover:bg-primary-50 transition-colors font-semibold flex items-center gap-2"
+                            onClick={() => setSaving(true)}
+                            className="flex items-center gap-2 rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium text-ink hover:bg-canvas"
                         >
-                            <BookmarkPlus className="w-4 h-4" />
-                            {t('search.save')}
+                            <Bell className="w-4 h-4" aria-hidden="true" />
+                            {t('search.saveSearch')}
                         </button>
                     )}
                 </div>
@@ -331,7 +307,7 @@ export function AdvancedOfferSearch({ onSelectOffer }: AdvancedOfferSearchProps)
             {searched && !loading && (
                 <div className="flex items-center justify-between mb-4">
                     <p className="text-sm font-semibold text-gray-700">
-                        {totalCount} offer{totalCount !== 1 ? 's' : ''} found
+                        {t('offers.found', { count: totalCount })}
                     </p>
                 </div>
             )}
@@ -354,10 +330,10 @@ export function AdvancedOfferSearch({ onSelectOffer }: AdvancedOfferSearchProps)
             ) : (
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                     {results.map((offer) => (
-                        <div
+                        <Link
                             key={offer.id}
-                            className="group bg-white rounded-2xl border border-gray-200 hover:border-primary-300 transition-colors cursor-pointer overflow-hidden"
-                            onClick={() => onSelectOffer?.(offer)}
+                            to={`/user/offers?offer=${offer.id}`}
+                            className="group bg-white rounded-2xl border border-gray-200 hover:border-primary-300 transition-colors overflow-hidden"
                         >
                             <div
                                 className={cn(
@@ -371,7 +347,7 @@ export function AdvancedOfferSearch({ onSelectOffer }: AdvancedOfferSearchProps)
                             <div className="p-5">
                                 <div className="flex items-center justify-between mb-2">
                                     <span className={cn('px-2.5 py-1 rounded-lg text-xs font-semibold border', typeColors[offer.type] || 'bg-gray-100 text-gray-700 border-gray-200')}>
-                                        {offer.type}
+                                        {typeLabel(offer.type)}
                                     </span>
                                     <span className="text-xs text-gray-400 flex items-center gap-1">
                                         <Calendar className="w-3 h-3" />
@@ -384,10 +360,10 @@ export function AdvancedOfferSearch({ onSelectOffer }: AdvancedOfferSearchProps)
                                 <p className="text-sm text-gray-600 line-clamp-2 mb-3">{offer.content}</p>
                                 <div className="flex items-center gap-2 text-sm text-gray-500">
                                     <Building2 className="w-4 h-4 text-gray-400" />
-                                    <span className="truncate">{t('search.company')}</span>
+                                    <span className="truncate">{companies.find((c) => c.id === offer.companyId)?.name ?? t('home.unknownCompany')}</span>
                                 </div>
                             </div>
-                        </div>
+                        </Link>
                     ))}
                 </div>
             )}
@@ -403,7 +379,7 @@ export function AdvancedOfferSearch({ onSelectOffer }: AdvancedOfferSearchProps)
                         {t('search.previous')}
                     </button>
                     <span className="text-sm text-gray-600 px-4">
-                        Page {currentPage + 1} of {totalPages}
+                        {t('common.page', { current: currentPage + 1, total: totalPages })}
                     </span>
                     <button
                         onClick={() => performSearch(currentPage + 1)}
@@ -415,42 +391,12 @@ export function AdvancedOfferSearch({ onSelectOffer }: AdvancedOfferSearchProps)
                 </div>
             )}
 
-            {/* Save search modal */}
-            {showSaveModal && (
-                <div
-                    className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50"
-                    onClick={() => setShowSaveModal(false)}
-                >
-                    <div
-                        className="bg-white rounded-2xl max-w-md w-full p-6"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <h3 className="text-xl font-semibold text-gray-900 mb-4">{t('search.saveSearch')}</h3>
-                        <input
-                            type="text"
-                            value={saveName}
-                            onChange={(e) => setSaveName(e.target.value)}
-                            placeholder={t('search.nameSearch')}
-                            className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 mb-4"
-                            autoFocus
-                        />
-                        <div className="flex gap-3">
-                            <button
-                                onClick={() => setShowSaveModal(false)}
-                                className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 font-semibold"
-                            >
-                                {t('search.cancel')}
-                            </button>
-                            <button
-                                onClick={handleSaveSearch}
-                                disabled={!saveName.trim()}
-                                className="bg-ink flex-1 px-4 py-2.5 text-white rounded-md font-medium disabled:opacity-50 text-sm"
-                            >
-                                {t('search.save')}
-                            </button>
-                        </div>
-                    </div>
-                </div>
+            {saving && (
+                <SaveSearchDialog
+                    suggestedName={(query || selectedTypes.map(typeLabel).join(', ')).slice(0, 80)}
+                    onClose={() => setSaving(false)}
+                    onSave={handleSave}
+                />
             )}
         </div>
     );

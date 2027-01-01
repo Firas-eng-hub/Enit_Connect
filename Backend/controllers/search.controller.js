@@ -5,6 +5,8 @@ const {
 } = require("../repositories");
 const { isUuid } = require("../utils/validation");
 
+const MAX_SAVED_SEARCHES = 20;
+
 exports.searchAdvanced = async (req, res) => {
     try {
         const filters = {
@@ -38,6 +40,14 @@ exports.searchAdvanced = async (req, res) => {
     }
 };
 
+exports.listCompanies = async (req, res) => {
+    try {
+        res.status(200).send(await offerRepository.listCompanies());
+    } catch (err) {
+        serverError(res, err);
+    }
+};
+
 // Determine user type from request context
 const getUserType = (req) => {
     // Check if user type is available from the auth middleware or cookies
@@ -56,8 +66,8 @@ exports.listSavedSearches = async (req, res) => {
 
 exports.createSavedSearch = async (req, res) => {
     try {
-        if (!req.body.name) {
-            return res.status(400).send({ message: "Search name is required." });
+        if ((await savedSearchRepository.countByUser(req.id)) >= MAX_SAVED_SEARCHES) {
+            return res.status(400).send({ message: `You can save up to ${MAX_SAVED_SEARCHES} searches.`, code: "too_many" });
         }
         const userType = getUserType(req);
         const saved = await savedSearchRepository.create({

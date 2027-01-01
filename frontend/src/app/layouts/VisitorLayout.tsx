@@ -20,8 +20,8 @@ export function VisitorLayout() {
     <div
       className={cn(
         'flex min-h-screen flex-col bg-canvas',
-        // Blue behind the header and the hero, also while the page is loading.
-        isHome && 'bg-[linear-gradient(theme(colors.logo.blue)_100svh,transparent_0)] bg-no-repeat'
+        // Navy behind the header and the hero, also while the page is loading.
+        isHome && 'bg-[linear-gradient(rgb(var(--ink))_100svh,transparent_0)] bg-no-repeat'
       )}
     >
       <a
@@ -37,7 +37,7 @@ export function VisitorLayout() {
         <Outlet />
       </main>
 
-      <footer className="border-t border-white/15 bg-logo-blue text-white/80">
+      <footer className="border-t border-white/15 bg-ink text-white/80">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr]">
           <div>
             <div className="flex items-center gap-2.5">

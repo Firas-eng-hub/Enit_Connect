@@ -13,7 +13,13 @@ const readTexts = async () => {
   }
 };
 
-const fill = (text, params) => text.replace(/{{(\w+)}}/g, (_, name) => params?.[name] ?? '');
+// `day` is always "YYYY-MM-DD".
+const fill = (text, params, lang) =>
+  text.replace(/{{(\w+)}}/g, (_, name) =>
+    name === 'day' && params?.day
+      ? new Date(params.day).toLocaleDateString(lang, { day: 'numeric', month: 'long', timeZone: 'UTC' })
+      : params?.[name] ?? ''
+  );
 
 self.addEventListener('push', (event) => {
   let data = {};
@@ -28,8 +34,8 @@ self.addEventListener('push', (event) => {
       const text = Object.hasOwn(events, data.key ?? '') ? events[data.key] : null;
       const pages = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
       pages.forEach((page) => page.postMessage({ type: 'notification' }));
-      await self.registration.showNotification(text ? fill(text.title, data.params) : data.title || 'ENIT Connect', {
-        body: text ? fill(text.message, data.params) : data.message || '',
+      await self.registration.showNotification(text ? fill(text.title, data.params, lang) : data.title || 'ENIT Connect', {
+        body: text ? fill(text.message, data.params, lang) : data.message || '',
         icon: '/icons/icon-192.png',
         tag: data.id,
         lang,

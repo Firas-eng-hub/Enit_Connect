@@ -4,7 +4,7 @@ import type { Audience } from './audience';
 
 const OPTIONS: Audience[] = ['student', 'company'];
 
-/** Two way switch; the yellow thumb slides under the selected option. */
+/** Two way switch; the white thumb slides under the selected option. */
 export function AudienceSwitch({ value, onChange }: { value: Audience; onChange: (next: Audience) => void }) {
   const { t, i18n } = useTranslation();
   const offset = (i18n.dir() === 'rtl' ? -100 : 100) * OPTIONS.indexOf(value);

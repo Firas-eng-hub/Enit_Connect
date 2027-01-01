@@ -54,6 +54,33 @@ const deleteById = async (id, userId) => {
     return result.rowCount > 0;
 };
 
+/**
+ * Students whose saved search with alerts on finds this offer, once each, with the name of the
+ * search. The filters mean the same as in offerRepository.searchAdvanced. They are compared as
+ * text, so one odd stored value can't stop the alerts of everybody else.
+ */
+const listAlerted = async ({ title, content, type, companyId }) => {
+    const result = await db.query(
+        `SELECT DISTINCT ON (s.user_id) s.user_id, s.name
+           FROM saved_searches s
+           JOIN students st ON st.id = s.user_id AND st.status = 'Active'
+          WHERE s.notify
+            AND strpos(lower($1 || ' ' || $2), lower(COALESCE(s.filters->>'q', ''))) > 0
+            AND (COALESCE(s.filters->>'type', '') IN ('', '[]') OR s.filters->'type' @> to_jsonb($3::text))
+            AND COALESCE(s.filters->>'companyId', '') IN ('', $4)
+            AND COALESCE(s.filters->>'dateFrom', '') <= to_char(now(), 'YYYY-MM-DD')
+            AND (COALESCE(s.filters->>'dateTo', '') = '' OR s.filters->>'dateTo' >= to_char(now(), 'YYYY-MM-DD'))
+          ORDER BY s.user_id, s.updated_at DESC`,
+        [title, content || "", type, String(companyId)]
+    );
+    return result.rows;
+};
+
+const countByUser = async (userId) => {
+    const result = await db.query("SELECT COUNT(*) AS count FROM saved_searches WHERE user_id = $1", [userId]);
+    return Number(result.rows[0]?.count || 0);
+};
+
 const mapRow = (row) => ({
     id: row.id,
     userId: row.user_id,
@@ -71,5 +98,7 @@ module.exports = {
     findById,
     update,
     deleteById,
+    countByUser,
+    listAlerted,
     mapRow,
 };

@@ -10,6 +10,8 @@ export interface Offer {
   type: OfferType;
   start?: string;
   end?: string;
+  /** Last day to apply, "YYYY-MM-DD". */
+  applyBy?: string | null;
   companyid: string;
   documents?: string[];
   candidacies?: Candidacy[];

@@ -2,10 +2,11 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Building2 } from 'lucide-react';
 import type { StudentApplication } from '@/entities/application';
+import { isClosed } from '@/entities/offer/lib';
 import type { Offer } from '@/entities/offer/types';
 import { Badge } from '@/shared/ui/Badge';
 import { Button } from '@/shared/ui/Button';
-import { formatDate } from '@/shared/lib/utils';
+import { cn, formatDate } from '@/shared/lib/utils';
 import { useOfferTypeLabel } from '../lib/useOfferTypeLabel';
 
 interface OfferCardProps {
@@ -15,6 +16,8 @@ interface OfferCardProps {
   companySector?: string;
   onApply?: () => void;
   showApplyButton?: boolean;
+  /** The offer a notification or a search result led to. */
+  highlighted?: boolean;
   /** Set when the student already applied: the card links to it instead of offering to apply. */
   application?: StudentApplication;
 }
@@ -27,12 +30,17 @@ export function OfferCard({
   onApply,
   showApplyButton = true,
   application,
+  highlighted = false,
 }: OfferCardProps) {
   const { t } = useTranslation();
   const typeLabel = useOfferTypeLabel();
+  const closed = isClosed(offer);
 
   return (
-    <article className="flex flex-col rounded-lg border border-line bg-surface p-5">
+    <article
+      id={`offer-${offer._id}`}
+      className={cn('flex scroll-mt-24 flex-col rounded-lg border bg-surface p-5', highlighted ? 'border-gold ring-1 ring-gold' : 'border-line')}
+    >
       <div className="flex items-center gap-3">
         {companyLogo ? (
           <img
@@ -65,7 +73,13 @@ export function OfferCard({
         </p>
       )}
 
-      {showApplyButton && onApply && (
+      {offer.applyBy && (
+        <p className={cn('mt-1 text-sm', closed ? 'text-muted-foreground' : 'font-medium text-ink')}>
+          {closed ? t('offers.closed') : t('offers.applyBefore', { date: formatDate(offer.applyBy) })}
+        </p>
+      )}
+
+      {showApplyButton && onApply && (!closed || application) && (
         <div className="mt-auto pt-5">
           {application ? (
             <Link

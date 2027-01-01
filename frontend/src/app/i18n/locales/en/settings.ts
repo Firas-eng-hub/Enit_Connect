@@ -1,29 +1,26 @@
 const settings = {
     title: 'Settings', subtitle: 'Manage your account preferences',
     companySubtitle: 'Manage your company account preferences',
-    account: {
-        title: 'Account settings', email: 'Email address',
-        changePassword: 'Change password', passwordPlaceholder: 'Enter new password',
+    password: {
+        title: "Password",
+        intro: "Your other devices are signed out when you change it.",
+        current: "Current password",
+        new: "New password",
+        save: "Change password",
+        changed: "Password changed. Your other devices are signed out.",
+        currentMissing: "Enter your current password.",
+        wrong: "This isn't your current password.",
+        same: "Choose a password you don't use yet.",
+        failed: "Your password wasn't changed. Try again.",
     },
     notifications: {
         title: 'Notification preferences',
         email: 'Email notifications', emailDesc: 'Receive updates via email',
         emailDescCompany: 'Receive new applications via email',
-        autoSave: 'Notification preferences save automatically',
-    },
-    privacy: {
-        title: 'Privacy settings', visibility: 'Profile visibility',
-        visibilityCompany: 'Company profile visibility',
-        public: 'Public — Visible to all companies',
-        private: 'Private — Only visible when you apply',
-        hidden: 'Hidden — Not visible to companies',
-        publicCompany: 'Public — Visible to all students',
-        verifiedCompany: 'Verified Only — Visible to verified students',
-        privateCompany: 'Private — Only visible in your offers',
     },
     language: {
-        title: 'Language & region', language: 'Language',
-        timezone: 'Timezone', applied: 'Language changed to {{lang}}',
+        title: 'Language', language: 'Language',
+        applied: 'Language changed to {{lang}}',
     },
 };
 

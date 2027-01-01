@@ -22,4 +22,5 @@ The database is Neon Postgres (free plan), connected through the Vercel Marketpl
 `DATABASE_URL`, `JWT_SECRET`, `EMAIL_USER`, `EMAIL_PASS`, `GEOAPIFY_API_KEY`, `FRONTEND_URL`/`BASE_URL`/`APP_URL`/`FILE_BASE_URL`
 (all the site URL), `COOKIE_SECURE=true`, `COOKIE_SAMESITE=lax`, `TRUST_PROXY=1`, `UPLOADS_DIR=/tmp/uploads`,
 `PG_POOL_MAX=3`, `PG_POOL_TIMEOUT=15000`, `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT` (device notifications, `npx web-push generate-vapid-keys`; empty = off),
+`CRON_SECRET` (a long random value; Vercel sends it to `/api/cron/daily`, the daily reminders scheduled in `vercel.json`; empty = no reminders),
 `PROGRAM_EDITOR_EMAIL` (the student account that writes the programs section).

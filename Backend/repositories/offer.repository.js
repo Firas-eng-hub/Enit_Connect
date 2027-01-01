@@ -2,6 +2,9 @@ const db = require("../db");
 const { randomUUID } = require("crypto");
 const { parseJson } = require("../utils/validation");
 
+// Days are counted in Tunisia, wherever the server runs.
+const TODAY = "to_char(now() AT TIME ZONE 'Africa/Tunis', 'YYYY-MM-DD')";
+
 const toJson = (value, fallback) =>
   JSON.stringify(value !== undefined ? value : fallback);
 
@@ -9,9 +12,9 @@ const createOffer = async (data) => {
   const result = await db.query(
     `INSERT INTO offers (
       title, type, start_date, end_date, content, company_id,
-      created_at, docs, candidacies_raw, extra
+      created_at, docs, candidacies_raw, extra, apply_by
     )
-    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
     RETURNING *`,
     [
       data.title,
@@ -24,6 +27,7 @@ const createOffer = async (data) => {
       toJson(data.docs || [], []),
       toJson([], []),
       toJson({}, {}),
+      data.applyBy || null,
     ]
   );
   return result.rows[0];
@@ -63,8 +67,9 @@ const updateOffer = async (id, data) => {
          start_date = $3,
          end_date = $4,
          content = $5,
-         docs = $6
-     WHERE id = $7
+         docs = $6,
+         apply_by = $7
+     WHERE id = $8
      RETURNING *`,
     [
       data.title,
@@ -73,6 +78,7 @@ const updateOffer = async (id, data) => {
       data.end || null,
       data.content || null,
       toJson(data.docs || [], []),
+      data.applyBy || null,
       id,
     ]
   );
@@ -158,6 +164,7 @@ const mapOfferRow = (row, candidacies = []) => ({
   type: row.type,
   start: row.start_date,
   end: row.end_date,
+  applyBy: row.apply_by || null,
   docs: parseJson(row.docs, []),
   content: row.content,
   companyid: row.company_id,
@@ -204,6 +211,7 @@ const searchAdvanced = async (filters = {}) => {
   }
   if (filters.active) {
     conditions.push(`(end_date IS NULL OR end_date::date >= CURRENT_DATE)`);
+    conditions.push(`(apply_by IS NULL OR apply_by >= ${TODAY})`);
   }
 
   const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
@@ -230,7 +238,18 @@ const searchAdvanced = async (filters = {}) => {
   return { rows: result.rows, totalCount };
 };
 
+/** Companies to choose from when searching offers. */
+const listCompanies = async () => {
+  const { rows } = await db.query(
+    `SELECT id, name FROM companies c
+     WHERE status = 'Active' AND EXISTS (SELECT 1 FROM offers WHERE company_id = c.id)
+     ORDER BY lower(name)`
+  );
+  return rows;
+};
+
 module.exports = {
+  listCompanies,
   createOffer,
   listOffers,
   listOffersByCompany,

@@ -38,6 +38,12 @@ const buildCareerSchemas = ({ customMessages, emailSchema, passwordSchema, uuidS
       password: passwordSchema.required(),
     }),
 
+    // "password" in both names keeps them out of the SQL word check, which would refuse good ones.
+    passwordChange: Joi.object({
+      current_password: Joi.string().max(128).required(),
+      password: passwordSchema.required(),
+    }),
+
     apply: Joi.object({
       body: requiredText(10000),
       cvId: uuidSchema.empty("", null),

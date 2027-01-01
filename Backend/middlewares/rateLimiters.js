@@ -77,6 +77,14 @@ const resetPasswordLimiter = [
   limiter({ windowMinutes: 15, max: 10, message: "Too many attempts, please try again later.", keyGenerator: accountKey }),
 ];
 
+// Guesses of the current password by somebody who found an open session (runs after verifyAccount).
+const changePasswordLimiter = limiter({
+  windowMinutes: 15,
+  max: 10,
+  message: "Too many attempts, please try again later.",
+  keyGenerator: (req) => String(req.id),
+});
+
 // Mentoring writes are counted per signed-in person (runs after verifyToken).
 const mentoringRequestLimiter = limiter({
   windowMinutes: 60,
@@ -96,6 +104,7 @@ module.exports = {
   verifyLimiter,
   forgotPasswordLimiter,
   resetPasswordLimiter,
+  changePasswordLimiter,
   mentoringRequestLimiter,
   mentoringMessageLimiter,
 };

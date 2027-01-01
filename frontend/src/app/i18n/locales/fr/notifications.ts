@@ -26,6 +26,10 @@ const notifications = {
     // One entry per notification key sent by the API (Backend/helpers/*-notices.js).
     events: {
         newOffer: { title: "Nouvelle offre", message: "{{company}} a publié « {{offer}} »." },
+        searchMatch: { title: "Nouvelle offre pour « {{search}} »", message: "{{company}} a publié « {{offer}} »." },
+        offerClosing: { title: "Postulez jusqu’au {{day}}", message: "« {{offer}} » chez {{company}} ferme bientôt." },
+        interviewSoon: { title: "Entretien avec {{name}}", message: "{{when}} (heure de Tunis), pour « {{offer}} »." },
+        interviewWaiting: { title: "Choisissez un horaire d’entretien", message: "{{company}} attend votre réponse pour « {{offer}} »." },
         news: { title: "Actualité de l'ENIT", message: "{{title}}" },
         mail: { title: "Nouveau message de {{name}}", message: "{{subject}}" },
         studentSignup: { title: "Nouveau compte élève", message: "{{name}} a créé un compte élève." },

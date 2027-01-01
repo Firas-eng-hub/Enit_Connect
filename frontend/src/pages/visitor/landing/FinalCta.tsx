@@ -18,7 +18,7 @@ export function FinalCta({ audience }: { audience: Audience }) {
         <div className="pt-16 md:py-24">
           <h2 id="final-cta-heading" className="lp-heading lp-heading--light">{t(`landing.final.${audience}.title`)}</h2>
           <p className="mt-4 max-w-[440px] text-lg text-white/85">{t(`landing.final.${audience}.body`)}</p>
-          <Link to={REGISTER_LINK[audience]} className="lp-btn lp-btn--yellow mt-8">{t(`landing.hero.${audience}.cta`)}</Link>
+          <Link to={REGISTER_LINK[audience]} className="lp-btn lp-btn--gold mt-8">{t(`landing.hero.${audience}.cta`)}</Link>
         </div>
         <StructureScene model="emblem" place={place} ready={seen} className="lp-final-canvas" />
       </div>

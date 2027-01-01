@@ -1,6 +1,6 @@
 const router = require("express").Router();
 const controller = require("../controllers/search.controller");
-const { authJwt } = require("../middlewares");
+const { authJwt, validation } = require("../middlewares");
 
 // Advanced offer search
 router.get(
@@ -8,6 +8,8 @@ router.get(
     [authJwt.verifyAccount],
     controller.searchAdvanced
 );
+
+router.get("/companies", [authJwt.verifyAccount], controller.listCompanies);
 
 // Saved searches CRUD
 router.get(
@@ -18,13 +20,13 @@ router.get(
 
 router.post(
     "/saved",
-    [authJwt.verifyAccount],
+    [authJwt.verifyAccount, validation.validate(validation.schemas.savedSearch)],
     controller.createSavedSearch
 );
 
 router.patch(
     "/saved/:id",
-    [authJwt.verifyAccount],
+    [authJwt.verifyAccount, validation.validate(validation.schemas.savedSearchUpdate)],
     controller.updateSavedSearch
 );
 

@@ -88,10 +88,11 @@ const deliver = async (rows) => {
 };
 
 /** An announcement, to everyone in its audience who follows its topic. Never throws. */
-const announce = async (announcement) => {
+const announce = async (announcement, except = []) => {
   if (!settings()) return;
   const { audience, topic } = announcement;
   const payload = payloadOf(announcement);
+  const skipped = new Set(except);
   try {
     let after = null;
     let page;
@@ -99,7 +100,7 @@ const announce = async (announcement) => {
       // eslint-disable-next-line no-await-in-loop
       page = await pushSubscriptions.listPage(audience, after, PAGE);
       after = page[page.length - 1]?.id;
-      const wanted = page.filter((entry) => allowsPush(audience, entry) && !mutedTopics(audience, entry).includes(topic));
+      const wanted = page.filter((entry) => !skipped.has(entry.recipient_id) && allowsPush(audience, entry) && !mutedTopics(audience, entry).includes(topic));
       // eslint-disable-next-line no-await-in-loop
       await send(wanted.map((subscription) => ({ subscription, payload })));
     } while (page.length === PAGE);
