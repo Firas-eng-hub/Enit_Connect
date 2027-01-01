@@ -44,9 +44,6 @@ router.get("/search/company", authJwt.verifyToken, authJwt.isAdmin, controller.g
 router.get("/users", authJwt.verifyToken, authJwt.isAdmin, controller.getUsersForBrowse);
 //Admin Notifications
 router.use("/notifications", notificationRoutes("admin", authJwt.isAdmin));
-//Send Email
-router.post("/contact", authJwt.verifyToken, authJwt.isAdmin, controller.sendEmail);
-router.post("/email", authJwt.verifyToken, authJwt.isAdmin, controller.sendEmail);
 //Delete Students from database
 router.post("/student/delete", authJwt.verifyToken, authJwt.isAdmin, controller.deleteStudents);
 //Delete Companies from database

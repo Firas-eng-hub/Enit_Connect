@@ -5,7 +5,6 @@ jest.mock("../../config/nodemailer.config", () => ({
   sendNotice: jest.fn(),
   sendConfirmationEmail: jest.fn(),
   sendRawEmail: jest.fn(async () => ({ success: true })),
-  sendSearchEmail: jest.fn(),
 }));
 
 const inDays = (days) => new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();

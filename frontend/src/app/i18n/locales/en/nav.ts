@@ -12,7 +12,7 @@ const nav = {
     _overview: 'Overview', _userMgmt: 'User management', _content: 'Content',
     news: 'News', about: 'About',
     login: 'Login', register: 'Register',
-    newsManagement: 'News management', sendEmail: 'Send email',
+    newsManagement: 'News management',
     searchUsers: 'Search users', messages: 'Messages',
     manageOffers: 'Manage offers', searchStudents: 'Search students',
     collapseSidebar: 'Collapse sidebar', expandSidebar: 'Expand sidebar',

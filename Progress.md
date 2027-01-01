@@ -244,7 +244,6 @@ frontend/src/
 - ✅ `GET /api/admin/news` - List news
 - ✅ `POST /api/admin/news` - Create news
 - ✅ `DELETE /api/admin/news/:id` - Delete news
-- ✅ `POST /api/admin/contact` - Send email
 - ✅ `/api/admin/documents` - Resources (list, publish, audience, delete)
 
 ---

@@ -12,7 +12,7 @@ const nav = {
     _overview: 'نظرة عامة', _userMgmt: 'إدارة المستخدمين', _content: 'المحتوى',
     news: 'الأخبار', about: 'حول',
     login: 'تسجيل الدخول', register: 'إنشاء حساب',
-    newsManagement: 'إدارة الأخبار', sendEmail: 'إرسال بريد إلكتروني',
+    newsManagement: 'إدارة الأخبار',
     searchUsers: 'بحث عن مستخدمين', messages: 'الرسائل',
     manageOffers: 'إدارة العروض', searchStudents: 'بحث عن طلاب',
     collapseSidebar: 'طي القائمة', expandSidebar: 'توسيع القائمة',

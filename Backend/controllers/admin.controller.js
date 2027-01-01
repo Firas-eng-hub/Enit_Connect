@@ -415,23 +415,6 @@ exports.getUsersForBrowse = async (req, res) => {
   }
 };
 
-exports.sendEmail = (req, res) => {
-  const maillist = Array.isArray(req.body.emails)
-    ? req.body.emails
-    : req.body.to
-      ? [req.body.to]
-      : [];
-  const subject = req.body.object || req.body.subject;
-  const message = req.body.message || req.body.body;
-
-  if (!maillist.length || !subject || !message) {
-    return res.status(400).send({ message: "Recipients, subject, and message are required." });
-  }
-
-  nodemailer.sendSearchEmail(maillist, subject, message);
-  return res.status(201).send({ message: "Email has been sent!" });
-};
-
 exports.getStudentsByKey = async (req, res) => {
   const allowed = {
     firstname: "firstname",

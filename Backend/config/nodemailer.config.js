@@ -83,29 +83,6 @@ exports.sendNotice = ({ to, subject, heading, paragraphs = [], code, quote, deta
     }));
 };
 
-exports.sendSearchEmail = (maillist, object, message) => {
-    if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
-        console.log('Email credentials not configured. Skipping search email.');
-        return;
-    }
-
-    maillist.forEach(function (to) {
-        runInBackground(emailsender.send({
-            template: 'search',
-            message: {
-                from: `TIC-ENIT <${process.env.EMAIL_USER}>`,
-                to: to,
-            },
-            locals: {
-                object: object,
-                message: message,
-            }
-        }).catch((err) => {
-            console.error("Failed to send search email to", to, ":", err.message);
-        }));
-    });
-};
-
 exports.sendRawEmail = async ({ to, subject, text, html }) => {
     if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
         console.log('Email credentials not configured. Skipping raw email to:', to);

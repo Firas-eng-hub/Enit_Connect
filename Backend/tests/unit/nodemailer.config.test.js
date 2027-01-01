@@ -49,12 +49,4 @@ describe("nodemailer.config templates", () => {
     expect(message.text).toContain("Open: https://example.com/?a=1&b=2");
     expect(message.attachments).toBe(attachments);
   });
-
-  it("sends the search email to every recipient", async () => {
-    mail.sendSearchEmail(["a@example.com", "b@example.com"], "New offers", "Hello");
-    await flush();
-
-    expect(mockSendMail.mock.calls.map(([m]) => m.to)).toEqual(["a@example.com", "b@example.com"]);
-    expect(mockSendMail.mock.calls[0][0].subject).toBe("New offers");
-  });
 });

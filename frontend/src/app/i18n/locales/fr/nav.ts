@@ -12,7 +12,7 @@ const nav = {
     _overview: "Vue d'ensemble", _userMgmt: 'Gestion des utilisateurs', _content: 'Contenu',
     news: 'Actualités', about: 'À propos',
     login: 'Connexion', register: "S'inscrire",
-    newsManagement: 'Gestion des actualités', sendEmail: 'Envoyer un e-mail',
+    newsManagement: 'Gestion des actualités',
     searchUsers: 'Rechercher des utilisateurs', messages: 'Messages',
     manageOffers: 'Gérer les offres', searchStudents: 'Rechercher des étudiants',
     collapseSidebar: 'Réduire le menu', expandSidebar: 'Développer le menu',

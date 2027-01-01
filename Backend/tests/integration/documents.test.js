@@ -8,7 +8,6 @@ jest.mock("../../config/nodemailer.config", () => ({
   sendNotice: jest.fn(),
   sendConfirmationEmail: jest.fn(),
   sendRawEmail: jest.fn(async () => ({ success: true })),
-  sendSearchEmail: jest.fn(),
 }));
 
 const MB = 1024 * 1024;

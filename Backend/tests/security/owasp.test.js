@@ -64,7 +64,6 @@ jest.mock("../../repositories", () => require("./fixtures").buildRepositories())
 
 jest.mock("../../config/nodemailer.config", () => ({
   sendConfirmationEmail: jest.fn(),
-  sendSearchEmail: jest.fn(),
   sendRawEmail: jest.fn(async () => ({ success: true })),
 }));
 
