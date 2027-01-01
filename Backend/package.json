@@ -24,7 +24,7 @@
   "author": "DABBABI Elaid",
   "license": "ISC",
   "dependencies": {
-    "@vercel/functions": "^4.0.5",
+    "@vercel/functions": "^4.0.8",
     "bcrypt": "^6.0.0",
     "body-parser": "^1.20.2",
     "cookie-parser": "^1.4.7",
@@ -47,8 +47,8 @@
   },
   "devDependencies": {
     "jest": "^29.7.0",
-    "nodemon": "^3.1.9",
-    "pg-mem": "^3.0.5",
+    "nodemon": "^3.1.15",
+    "pg-mem": "^3.0.14",
     "supertest": "^6.3.3"
   }
 }
