@@ -1,18 +1,19 @@
+import { useState } from 'react';
 import { PartnerLogoMarquee } from '@/features/partners';
-import { CompaniesBand, FinalCta, HowItWorks, LandingHero, TaglineReveal } from './landing';
+import { BridgeStory, FinalCta, LandingHero, ProgramsGlobe, type Audience } from './landing';
 import { NewsSection } from './news/NewsSection';
 
-/** Visitor landing page (route /visitor/news): pitch, proof, how it works, then school news. */
+/** Visitor landing page (route /visitor/news): the school's disciplines, how it works, programs abroad, news. */
 export function NewsPage() {
+  const [audience, setAudience] = useState<Audience>('student');
   return (
     <div className="landing">
-      <LandingHero />
+      <LandingHero audience={audience} onAudienceChange={setAudience} />
       <PartnerLogoMarquee />
-      <HowItWorks />
-      <TaglineReveal />
-      <CompaniesBand />
+      <BridgeStory audience={audience} />
+      {audience === 'student' && <ProgramsGlobe />}
       <NewsSection />
-      <FinalCta />
+      <FinalCta audience={audience} />
     </div>
   );
 }

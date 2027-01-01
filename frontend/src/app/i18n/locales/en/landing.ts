@@ -1,59 +1,143 @@
 // Visitor landing page.
 const landing = {
-    audience: { label: 'Show the page for', student: 'Students', company: 'Companies' },
+    audience: {
+        label: "Show the page for",
+        student: "Students",
+        company: "Companies",
+    },
+    pause: "Pause the animation",
+    play: "Play the animation",
     hero: {
         student: {
-            title: 'From your first internship\nto your first job',
-            body: 'ENIT Connect brings internships, PFA and PFE subjects and jobs from partner companies to ENIT students and alumni. One profile serves every application.',
-            cta: 'Create your student profile',
-            proof: 'Free for students. Sign up with your email address.',
+            title: "Build your\nengineering\ncareer",
+            body: "Internships, PFA and PFE projects and jobs from companies that recruit at ENIT. One profile for all of them.",
+            cta: "Create your student profile",
         },
         company: {
-            title: 'Recruit ENIT engineers\nfrom their first internship',
-            body: 'Publish internships, PFA and PFE subjects and jobs. Review the candidates for each offer and answer them from one mailbox.',
-            cta: 'Create a company account',
-            proof: 'Your account is ready once you confirm your email address.',
+            title: "Hire the\nengineers ENIT\nis training",
+            body: "Publish internships, PFA and PFE projects and jobs, and follow every candidate from one place.",
+            cta: "Create a company account",
         },
     },
-    path: {
-        step: 'Step {{n}}',
+    disciplines: {
+        label: "Engineering disciplines at ENIT",
+        civil: {
+            name: "Civil",
+            about: "Civil engineering: bridges, roads and buildings",
+        },
+        mechanical: {
+            name: "Mechanical",
+            about: "Mechanical engineering: machines and how they move",
+        },
+        electrical: {
+            name: "Electrical",
+            about: "Electrical engineering: energy and the grids that carry it",
+        },
+        telecom: {
+            name: "Telecoms",
+            about: "Telecommunications: signals, antennas and networks",
+        },
+        computing: {
+            name: "Computer science",
+            about: "Computer science: software, data and systems",
+        },
+        hydraulic: {
+            name: "Hydraulics",
+            about: "Hydraulics and environment: water, and what it powers",
+        },
+        industrial: {
+            name: "Industrial",
+            about: "Industrial engineering: production, robots and logistics",
+        },
+    },
+    bridge: {
+        nav: "Steps",
         student: {
-            title: 'Your path at ENIT',
-            stops: {
-                worker: { label: 'Worker internship', when: 'End of year 1', body: 'Browse internship offers from partner companies and apply with the profile you created when you joined.' },
-                pfa: { label: 'PFA project', when: 'Year 2', body: 'Find PFA subjects published by companies and apply from the offer page.' },
-                engineer: { label: 'Engineering internship', when: 'Summer of year 2', body: 'Offers close to your profile appear under Recommended for you, so you see them first.' },
-                pfe: { label: 'PFE project', when: 'Year 3', body: 'Compare PFE subjects, apply to several and answer companies in your platform mailbox.' },
-                job: { label: 'First job', when: 'After graduation', body: 'Alumni keep using ENIT Connect. Apply to job offers from the same profile and follow school news.' },
+            title: "From ENIT to your first job",
+            profile: {
+                short: "Profile",
+                title: "Lay the foundations",
+                body: "Create one profile with your skills and projects. It supports everything that follows.",
+            },
+            offers: {
+                short: "Offers",
+                title: "Put the deck in place",
+                body: "Offers close to your profile come first: internships, PFA, PFE and jobs.",
+            },
+            apply: {
+                short: "Apply",
+                title: "Attach the cables",
+                body: "Apply with your CV, your portfolio and a few words, then follow each application as it moves.",
+            },
+            interview: {
+                short: "Interview",
+                title: "Close the gap",
+                body: "Companies propose interview times. Pick the one that suits you, and ask an ENIT alum for advice first.",
+            },
+            job: {
+                short: "First job",
+                title: "Walk across",
+                body: "The bridge holds. Press on the deck to test it. Your profile stays yours after you graduate.",
             },
         },
         company: {
-            title: 'Hiring through ENIT Connect',
-            stops: {
-                account: { label: 'Create a company account', body: 'Sign up with your company details and confirm your email address.' },
-                publish: { label: 'Publish an offer', body: 'Post an internship, a PFA or PFE subject or a job, with the skills it requires.' },
-                receive: { label: 'Receive applications', body: 'Each offer keeps its own list of candidates.' },
-                review: { label: 'Review profiles', body: 'Open the profile of each candidate from the list on the offer.' },
-                reply: { label: 'Reply in the mailbox', body: 'Answer candidates through the platform mailbox.' },
+            title: "From your offer to your next engineer",
+            account: {
+                short: "Account",
+                title: "Lay the foundations",
+                body: "Create your company account and confirm your email address.",
+            },
+            publish: {
+                short: "Offer",
+                title: "Put the deck in place",
+                body: "Publish an internship, a PFA or PFE project or a job, with the skills you need.",
+            },
+            receive: {
+                short: "Candidates",
+                title: "Attach the cables",
+                body: "Each offer has its own list of candidates, with their message, CV and portfolio.",
+            },
+            interview: {
+                short: "Interview",
+                title: "Close the gap",
+                body: "Shortlist, write to candidates and propose several interview times. They choose one.",
+            },
+            hire: {
+                short: "Hire",
+                title: "Welcome your engineer",
+                body: "Make your offer on the platform. The bridge holds: press on the deck to test it.",
             },
         },
     },
-    steps: {
-        title: 'How it works',
-        profile: { title: 'Build your profile once', body: 'Add your department, skills, projects and CV. Every application reuses it.' },
-        match: { title: 'See which offers suit you', body: 'Offers close to your profile are listed under Recommended for you.' },
-        apply: { title: 'Apply and follow up', body: 'Apply in one step, then read and answer company messages in your platform mailbox.' },
-    },
-    tagline: 'One profile carries you from your PFA to your PFE and on to your first job.',
-    companies: {
-        title: 'Hiring ENIT engineers?',
-        body: 'Publish an offer, review the candidates it receives and reply to them from the platform mailbox.',
-        cta: 'Create a company account',
-        flow: { publish: 'Publish an offer', review: 'Review applications', reply: 'Reply in the mailbox' },
+    programs: {
+        title: "Study and research abroad",
+        body: "Guides written for ENIT students: who can apply, which papers to prepare and when.",
+        tunis: "Tunis",
+        canada: {
+            country: "Canada",
+            place: "Canada",
+            about: "Mitacs research internships",
+        },
+        germany: {
+            country: "Germany",
+            place: "Germany",
+            about: "DAAD scholarships",
+        },
+        hungary: {
+            country: "Hungary",
+            place: "Hungary",
+            about: "Studying in Hungary on a scholarship",
+        },
     },
     final: {
-        title: 'Your next internship starts with a profile',
-        body: 'It is free for ENIT students and alumni.',
+        student: {
+            title: "Your next project starts here",
+            body: "Free for ENIT students and alumni.",
+        },
+        company: {
+            title: "Your next engineer is at ENIT",
+            body: "Your account is ready once you confirm your email address.",
+        },
     },
 };
 

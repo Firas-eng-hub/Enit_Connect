@@ -1,20 +1,27 @@
+import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Reveal } from './Reveal';
+import { REGISTER_LINK, type Audience } from './audience';
+import { useInView } from './hooks';
+import { StructureScene } from './structure/StructureScene';
 
-export function FinalCta() {
+const place = (width: number, height: number) => ({ x: width / 2, y: height / 2, size: Math.min(width, height) * 0.24 });
+
+/** The loose lines of the page come together as the school's diamond. */
+export function FinalCta({ audience }: { audience: Audience }) {
   const { t } = useTranslation();
+  const section = useRef<HTMLElement>(null);
+  const seen = useInView(section, { once: true, threshold: 0.35 });
   return (
-    <section aria-labelledby="final-cta-heading" className="bg-ink">
-      <Reveal className="mx-auto max-w-[1200px] px-4 py-24 sm:px-6 lg:px-8">
-        <h2 id="final-cta-heading" className="heading-4 lg:heading-3 max-w-[680px] text-white">
-          {t('landing.final.title')}
-        </h2>
-        <p className="body-7 mt-4 text-white/75">{t('landing.final.body')}</p>
-        <Link to="/register" className="lp-btn lp-btn--gold button-md mt-8">
-          {t('landing.hero.student.cta')}
-        </Link>
-      </Reveal>
+    <section ref={section} aria-labelledby="final-cta-heading" className="lp-final">
+      <div className="mx-auto grid max-w-[1200px] items-center px-4 sm:px-6 md:grid-cols-2 lg:px-8">
+        <div className="pt-16 md:py-24">
+          <h2 id="final-cta-heading" className="lp-heading lp-heading--light">{t(`landing.final.${audience}.title`)}</h2>
+          <p className="mt-4 max-w-[440px] text-lg text-white/85">{t(`landing.final.${audience}.body`)}</p>
+          <Link to={REGISTER_LINK[audience]} className="lp-btn lp-btn--yellow mt-8">{t(`landing.hero.${audience}.cta`)}</Link>
+        </div>
+        <StructureScene model="emblem" place={place} ready={seen} className="lp-final-canvas" />
+      </div>
     </section>
   );
 }
