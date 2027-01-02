@@ -2,17 +2,17 @@ const express = require("express");
 const router = express.Router();
 const rateLimit = require('express-rate-limit');
 
-const { verifySignUp } = require("../middlewares");
 const { authJwt } = require("../middlewares");
 const { validation } = require("../middlewares");
 const controller = require("../controllers/student.controller");
+const emailVerification = require("../controllers/emailVerification.controller");
 const documents = require("../controllers/studentDocument.controller");
 const resources = require("../controllers/resource.controller");
 const notificationRoutes = require("./notification.routes");
 const studentMap = require("../controllers/studentMap.controller");
 const storage = require('../helpers/storage');
 const savedoc = require('../helpers/savedoc');
-const { verifyLimiter } = require("../middlewares/rateLimiters");
+const { resendCodeLimiter, signupLimiter, verifyLimiter } = require("../middlewares/rateLimiters");
 
 // Rate limiter for authentication endpoints
 const authLimiter = rateLimit({
@@ -23,10 +23,10 @@ const authLimiter = rateLimit({
 });
 
 //Register Student with validation
-router.post("/signup", authLimiter, validation.sqlInjectionCheck, validation.validate(validation.schemas.studentSignup), verifySignUp.checkDuplicateEmail, controller.signup);
+router.post("/signup", authLimiter, validation.sqlInjectionCheck, validation.validate(validation.schemas.studentSignup), signupLimiter, controller.signup);
 //Confirm Email with validation
-router.post("/confirm", verifyLimiter, validation.sqlInjectionCheck, validation.validate(validation.schemas.emailVerification), controller.verifyUser);
-router.post("/resend-confirmation", authLimiter, validation.sqlInjectionCheck, controller.resendVerificationCode);
+router.post("/confirm", verifyLimiter, validation.sqlInjectionCheck, validation.validate(validation.schemas.emailVerification), emailVerification.confirm("student"));
+router.post("/resend-confirmation", validation.validate(validation.schemas.resendCode), resendCodeLimiter, emailVerification.resend("student"));
 //Login Student with validation
 router.post("/login", authLimiter, validation.sqlInjectionCheck, validation.validate(validation.schemas.login), controller.signin);
 
@@ -46,7 +46,7 @@ router.get("/filter", authJwt.verifyAccount, controller.getByFilters);
 //Search for Students by Name using String Similarity
 router.get("/find", authJwt.verifyAccount, controller.getByName);
 //Upload picture
-router.post("/upload/:id", authJwt.verifyToken, authJwt.isStudent, storage, controller.updatePicture);
+router.post("/upload/:id", authJwt.verifyToken, authJwt.isStudent, authJwt.isSelf, storage, controller.updatePicture);
 //My documents
 const student = [authJwt.verifyToken, authJwt.isStudent];
 const byId = validation.validate(validation.schemas.uuidParam, 'params');

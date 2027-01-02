@@ -22,7 +22,10 @@ export interface AuthState {
 }
 
 export interface AuthContextType extends AuthState {
-  login: (userType: 'student' | 'company' | 'admin', credentials: { email: string; password: string }) => Promise<void>;
+  /** Resolves to null once signed in, or to the challenge that verifyAdminCode needs. */
+  login: (userType: 'student' | 'company' | 'admin', credentials: { email: string; password: string }) => Promise<string | null>;
+  /** Second step for admins: the code from the email. */
+  verifyAdminCode: (challenge: string, code: string) => Promise<void>;
   logout: () => Promise<void>;
   checkAuth: () => Promise<void>;
   userName: string;
@@ -83,21 +86,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     checkAuth();
   }, [checkAuth]);
 
-  // Login function
-  const login = async (
-    userType: 'student' | 'company' | 'admin',
-    credentials: { email: string; password: string }
-  ) => {
-    const endpoints = {
-      student: '/api/student/login',
-      company: '/api/company/login',
-      admin: '/api/admin/login',
-    };
-
-    const response = await httpClient.post(endpoints[userType], credentials);
-    const { id, email, name, accountType, canEditPrograms } = response.data;
-
-    // Update state
+  const openSession = (userType: 'student' | 'company' | 'admin', account: AuthUser) => {
+    const { id, email, name, accountType, canEditPrograms } = account;
     setState({
       isAuthenticated: true,
       userType,
@@ -114,6 +104,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(idKeys[userType], id);
     localStorage.setItem('name', name);
     localStorage.setItem('userType', userType);
+  };
+
+  // Login function
+  const login = async (
+    userType: 'student' | 'company' | 'admin',
+    credentials: { email: string; password: string }
+  ) => {
+    const endpoints = {
+      student: '/api/student/login',
+      company: '/api/company/login',
+      admin: '/api/admin/login',
+    };
+
+    const response = await httpClient.post(endpoints[userType], credentials);
+    if (response.data.codeRequired) return response.data.challenge as string;
+    openSession(userType, response.data);
+    return null;
+  };
+
+  const verifyAdminCode = async (challenge: string, code: string) => {
+    const response = await httpClient.post('/api/admin/login/verify', { challenge, code });
+    openSession('admin', response.data);
   };
 
   // Logout function
@@ -144,7 +156,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const userName = state.user?.name || '';
 
   return (
-    <AuthContext.Provider value={{ ...state, login, logout, checkAuth, userName }}>
+    <AuthContext.Provider value={{ ...state, login, verifyAdminCode, logout, checkAuth, userName }}>
       {children}
     </AuthContext.Provider>
   );

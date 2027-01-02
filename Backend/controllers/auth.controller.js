@@ -1,10 +1,12 @@
+const { randomUUID } = require("crypto");
 const { serverError } = require("../utils/http");
-const jwt = require("jsonwebtoken");
-const config = require("../config/auth.config");
+const { endAllSessions } = require("../helpers/session");
 const authJwt = require("../middlewares/authJwt");
 const { canEditPrograms } = require("../middlewares/programEditor");
+const { decodeToken, readToken, signAccessToken } = require("../utils/access-token");
 const {
   refreshTokenRepository,
+  revokedSessionRepository,
   studentRepository,
   companyRepository,
   adminRepository,
@@ -38,58 +40,30 @@ const getCurrentUser = async ({ id, preferredType }) => {
   return null;
 };
 
-// Check authentication status (for frontend guards)
-exports.checkAuth = async (req, res) => {
-  try {
-    const token = req.cookies?.accessToken;
+const ROLES = { student: studentRepository, company: companyRepository, admin: adminRepository };
 
-    if (!token) {
-      // Return 200 with authenticated: false (not 401) so frontend can handle gracefully
+// Check authentication status (for frontend guards). Always 200, so the app can start signed out.
+exports.checkAuth = async (req, res) => {
+  const userType = req.cookies?.userType;
+  try {
+    const session = req.cookies?.accessToken ? await authJwt.findSession(req) : null;
+    const known = session && Object.prototype.hasOwnProperty.call(ROLES, String(userType));
+    const user = known ? await ROLES[userType].findById(session.id) : null;
+    if (!authJwt.mayUseSession(user, session?.issuedAt)) {
       return res.status(200).json({ authenticated: false });
     }
 
-    jwt.verify(token, config.secret, { algorithms: ["HS256"] }, async (err, decoded) => {
-      if (err) {
-        return res.status(200).json({ authenticated: false, message: "Token invalid or expired" });
+    return res.status(200).json({
+      authenticated: true,
+      userType,
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.firstname ? `${user.firstname} ${user.lastname}` : user.name || 'Administrator',
+        // "Student" or "Alumni", so the interface can name the account correctly.
+        // canEditPrograms only shows the editor's menu entry; the API checks every request itself.
+        ...(userType === 'student' && { accountType: user.type, canEditPrograms: canEditPrograms(user) }),
       }
-
-      // Get user info based on userType cookie
-      const userType = req.cookies?.userType;
-      let user;
-
-      try {
-        if (!decoded?.id || !isUuid(decoded.id)) {
-          return res.status(200).json({ authenticated: false, message: "Invalid user id." });
-        }
-
-        if (userType === 'student') {
-          user = await studentRepository.findById(decoded.id);
-        } else if (userType === 'company') {
-          user = await companyRepository.findById(decoded.id);
-        } else if (userType === 'admin') {
-          user = await adminRepository.findById(decoded.id);
-        }
-      } catch (err) {
-        console.error(err);
-        return res.status(500).json({ authenticated: false, message: "Internal server error." });
-      }
-
-      if (!user || authJwt.isIssuedBeforePasswordChange(user, decoded.iat)) {
-        return res.status(200).json({ authenticated: false });
-      }
-
-        return res.status(200).json({
-        authenticated: true,
-        userType: userType,
-        user: {
-          id: user.id,
-          email: user.email,
-          name: user.firstname ? `${user.firstname} ${user.lastname}` : user.name || 'Administrator',
-          // "Student" or "Alumni", so the interface can name the account correctly.
-          // canEditPrograms only shows the editor's menu entry; the API checks every request itself.
-          ...(userType === 'student' && { accountType: user.type, canEditPrograms: canEditPrograms(user) }),
-        }
-      });
     });
   } catch (err) {
     console.error("Auth check failed:", err);
@@ -195,43 +169,29 @@ exports.refreshToken = async (req, res) => {
     // means it was likely stolen -> revoke every session of that user.
     const rotatedAt = refreshToken.extra?.rotated_at ? new Date(refreshToken.extra.rotated_at) : null;
     if (rotatedAt && Date.now() - rotatedAt.getTime() > REFRESH_REUSE_GRACE_MS) {
-      await refreshTokenRepository.deleteByUser(refreshToken.user_id);
+      await endAllSessions(refreshToken.user_id);
       authJwt.clearAuthCookies(res);
       return res.sendStatus(401);
     }
 
-    // Get user based on userType
-    let user;
-    let userType;
-
-    if (refreshToken.user_type === 'Student') {
-      user = await studentRepository.findById(refreshToken.user_id);
-      userType = 'student';
-    } else if (refreshToken.user_type === 'Company') {
-      user = await companyRepository.findById(refreshToken.user_id);
-      userType = 'company';
-    } else if (refreshToken.user_type === 'Admin') {
-      user = await adminRepository.findById(refreshToken.user_id);
-      userType = 'admin';
-    }
-
-    if (!user) {
+    const userType = String(refreshToken.user_type).toLowerCase();
+    const user = Object.prototype.hasOwnProperty.call(ROLES, userType)
+      ? await ROLES[userType].findById(refreshToken.user_id)
+      : null;
+    if (!authJwt.mayUseSession(user)) {
       authJwt.clearAuthCookies(res);
       return res.sendStatus(401);
     }
 
-    // Generate new access token
-    const newAccessToken = jwt.sign(
-      { email: user.email, id: user.id },
-      config.secret,
-      { expiresIn: "24h" }
-    );
+    // The session keeps its id, so signing out also ends the tokens issued here.
+    const sid = refreshToken.extra?.sid || randomUUID();
+    const newAccessToken = signAccessToken(user, sid);
 
     // Rotate the refresh token. If another request already rotated it within the
     // grace window (concurrent refreshes), only re-issue the access token.
     const claimed = await refreshTokenRepository.markRotated(requestToken);
     if (claimed) {
-      const newRefreshToken = await refreshTokenRepository.createToken(user.id, refreshToken.user_type);
+      const newRefreshToken = await refreshTokenRepository.createToken(user.id, refreshToken.user_type, sid);
       authJwt.setAuthCookies(res, newAccessToken, newRefreshToken, userType);
     } else {
       authJwt.setAccessCookie(res, newAccessToken, userType);
@@ -248,19 +208,19 @@ exports.refreshToken = async (req, res) => {
   }
 };
 
-// Logout - clear cookies and invalidate refresh token
+/** Sign out: the cookies go, and the tokens of this session stop working everywhere. */
 exports.logout = async (req, res) => {
   const requestToken = req.cookies?.refreshToken || req.body?.refreshToken;
+  authJwt.clearAuthCookies(res);
 
   try {
-    // Clear all auth cookies
-    authJwt.clearAuthCookies(res);
-
-    // Delete refresh token from database if provided
-    if (requestToken) {
-      await refreshTokenRepository.deleteByToken(requestToken);
+    const access = decodeToken(readToken(req));
+    const refresh = requestToken ? await refreshTokenRepository.findByToken(requestToken) : null;
+    await revokedSessionRepository.revoke([access?.sid, refresh?.extra?.sid]);
+    if (refresh) {
+      await refreshTokenRepository.deleteById(refresh.id);
+      if (refresh.extra?.sid) await refreshTokenRepository.deleteBySession(refresh.user_id, refresh.extra.sid);
     }
-
     return res.status(200).json({ message: "Logged out successfully!" });
   } catch (err) {
     console.error("Logout failed:", err);

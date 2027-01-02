@@ -130,6 +130,14 @@ const emailVerificationSchema = Joi.object({
   }),
 }).messages(customMessages);
 
+const resendCodeSchema = Joi.object({ email: emailSchema.required() }).messages(customMessages);
+
+// `challenge` is what the first step of the admin sign-in answered with.
+const adminLoginCodeSchema = Joi.object({
+  challenge: uuidSchema.required(),
+  code: Joi.string().trim().pattern(/^\d{6}$/).required(),
+}).messages(customMessages);
+
 const mailDirectRecipientSchema = Joi.object({
   id: uuidSchema.required(),
   type: Joi.string().valid('student', 'company', 'admin').required(),
@@ -284,13 +292,14 @@ const createOfferSchema = Joi.object({
   })
   .messages(customMessages);
 
+// Only the fields that are sent change. An empty end date removes it.
 const updateOfferSchema = Joi.object({
   title: Joi.string().min(5).max(200).trim(),
   type: offerTypeSchema,
   start: Joi.date().iso(),
   start_date: Joi.date().iso(),
-  end: Joi.date().iso().empty(''),
-  end_date: Joi.date().iso().empty(''),
+  end: Joi.date().iso().allow(null, ''),
+  end_date: Joi.date().iso().allow(null, ''),
   apply_by: daySchema.allow(null, ''),
   content: Joi.string().min(10).max(10000).trim(),
 })
@@ -400,7 +409,6 @@ const validate = (schema, property = 'body') => {
       const errors = error.details.map((detail) => ({
         field: detail.path.join('.'),
         message: detail.message,
-        value: detail.context?.value,
       }));
 
       return res.status(400).json({
@@ -567,6 +575,8 @@ module.exports = {
     pushEndpoint: pushEndpointSchema,
     pushSubscription: pushSubscriptionSchema,
     emailVerification: emailVerificationSchema,
+    resendCode: resendCodeSchema,
+    adminLoginCode: adminLoginCodeSchema,
 
     // User management
     updateStudent: updateStudentSchema,

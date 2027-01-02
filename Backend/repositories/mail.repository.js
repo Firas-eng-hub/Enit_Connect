@@ -1,4 +1,5 @@
 const db = require("../db");
+const { escapeLike } = require("../utils/sql");
 const { parseJson } = require("../utils/validation");
 
 const LISTABLE_FOLDERS = new Set(["inbox", "sent", "drafts", "favorites"]);
@@ -14,7 +15,7 @@ const normalizeFolder = (value) => {
 const mapRecipientRow = (row) => ({
   id: row.recipient_id,
   type: row.recipient_type,
-  name: row.recipient_name || row.recipient_email || "Unknown recipient",
+  name: row.recipient_name || "Unknown recipient",
   email: row.recipient_email || null,
 });
 
@@ -35,7 +36,7 @@ const mapMailboxRow = (row, recipients = []) => ({
   sender: {
     id: row.sender_id,
     type: row.sender_type,
-    name: row.sender_name || row.sender_email || "Unknown sender",
+    name: row.sender_name || "Unknown sender",
     email: row.sender_email || null,
   },
   recipients,
@@ -55,7 +56,7 @@ const listRecipientsByMessageIds = async (messageIds) => {
       CASE
         WHEN mr.recipient_type = 'student' THEN NULLIF(CONCAT_WS(' ', s.firstname, s.lastname), '')
         WHEN mr.recipient_type = 'company' THEN c.name
-        WHEN mr.recipient_type = 'admin' THEN COALESCE(a.extra->>'name', split_part(a.email, '@', 1), 'Administrator')
+        WHEN mr.recipient_type = 'admin' THEN COALESCE(a.extra->>'name', 'Administrator')
         ELSE NULL
       END AS recipient_name,
       CASE
@@ -102,7 +103,7 @@ const mailboxSelect = `
     CASE
       WHEN mm.sender_type = 'student' THEN NULLIF(CONCAT_WS(' ', s_sender.firstname, s_sender.lastname), '')
       WHEN mm.sender_type = 'company' THEN c_sender.name
-      WHEN mm.sender_type = 'admin' THEN COALESCE(a_sender.extra->>'name', split_part(a_sender.email, '@', 1), 'Administrator')
+      WHEN mm.sender_type = 'admin' THEN COALESCE(a_sender.extra->>'name', 'Administrator')
       WHEN mm.sender_type = 'system' THEN 'ENIT Connect'
       ELSE NULL
     END AS sender_name,
@@ -401,15 +402,17 @@ const normalizeRecipientTypes = (types) => {
   );
 };
 
-const searchRecipients = async ({ types, query = "", limit = 25, excludeId = null, excludeType = null }) => {
+/**
+ * People to write to. Only admins see and search email addresses and accounts that aren't active.
+ * Everybody else finds active accounts by name, with a `detail` that tells two namesakes apart.
+ */
+const searchRecipients = async ({ types, query = "", limit = 25, excludeId = null, excludeType = null, forAdmin = false }) => {
   const normalizedTypes = normalizeRecipientTypes(types);
   if (!normalizedTypes.length) {
     return [];
   }
 
   const normalizedQuery = String(query || "").trim();
-  const pattern = `%${normalizedQuery}%`;
-
   const result = await db.query(
     `SELECT *
      FROM (
@@ -418,52 +421,53 @@ const searchRecipients = async ({ types, query = "", limit = 25, excludeId = nul
          'student'::text AS type,
          NULLIF(CONCAT_WS(' ', s.firstname, s.lastname), '') AS name,
          s.email,
-         s.status
+         s.status,
+         CONCAT_WS(', ', NULLIF(s."class", ''), NULLIF(s.promotion, '')) AS detail
        FROM students s
        WHERE 'student' = ANY($1::text[])
 
        UNION ALL
 
-       SELECT
-         c.id,
-         'company'::text AS type,
-         c.name,
-         c.email,
-         c.status
+       SELECT c.id, 'company'::text, c.name, c.email, c.status, c.city
        FROM companies c
        WHERE 'company' = ANY($1::text[])
 
        UNION ALL
 
-       SELECT
-         a.id,
-         'admin'::text AS type,
-         COALESCE(a.extra->>'name', split_part(a.email, '@', 1), 'Administrator') AS name,
-         a.email,
-         'Active'::text AS status
+       SELECT a.id, 'admin'::text, COALESCE(a.extra->>'name', 'Administrator'), a.email, 'Active'::text, NULL
        FROM admins a
        WHERE 'admin' = ANY($1::text[])
      ) users
-     WHERE ($2::text = '' OR users.name ILIKE $3 OR users.email ILIKE $3)
+     WHERE ($2::text = '' OR users.name ILIKE $3 OR ($7::boolean AND users.email ILIKE $3))
+       AND ($7::boolean OR users.status = 'Active')
        AND (
          $4::uuid IS NULL
          OR users.id <> $4::uuid
          OR users.type <> $5::text
        )
-     ORDER BY users.name ASC NULLS LAST, users.email ASC
+     ORDER BY users.name ASC NULLS LAST, users.id
      LIMIT $6`,
-    [normalizedTypes, normalizedQuery, pattern, excludeId, excludeType || "", limit]
+    [
+      normalizedTypes,
+      normalizedQuery,
+      `%${escapeLike(normalizedQuery)}%`,
+      excludeId,
+      excludeType || "",
+      limit,
+      forAdmin,
+    ]
   );
 
   return result.rows.map((row) => ({
     id: row.id,
     type: row.type,
-    name: row.name || row.email,
-    email: row.email,
-    status: row.status || null,
+    name: row.name || (forAdmin ? row.email : "ENIT Connect user"),
+    detail: row.detail || null,
+    ...(forAdmin && { email: row.email, status: row.status || null }),
   }));
 };
 
+/** Everybody a message to a whole group goes to, with the address its email notification needs. */
 const listRecipientsForTypes = async ({ types, excludeId = null, excludeType = null }) => {
   const normalizedTypes = normalizeRecipientTypes(types);
   if (!normalizedTypes.length) {
@@ -485,7 +489,7 @@ const listRecipientsForTypes = async ({ types, excludeId = null, excludeType = n
           ELSE TRUE
         END AS email_notifications_enabled
       FROM students s
-      WHERE 'student' = ANY($1::text[])
+      WHERE 'student' = ANY($1::text[]) AND s.status = 'Active'
 
        UNION ALL
 
@@ -501,14 +505,14 @@ const listRecipientsForTypes = async ({ types, excludeId = null, excludeType = n
           ELSE TRUE
         END AS email_notifications_enabled
       FROM companies c
-      WHERE 'company' = ANY($1::text[])
+      WHERE 'company' = ANY($1::text[]) AND c.status = 'Active'
 
        UNION ALL
 
       SELECT
         a.id,
         'admin'::text AS type,
-        COALESCE(a.extra->>'name', split_part(a.email, '@', 1), 'Administrator') AS name,
+        COALESCE(a.extra->>'name', 'Administrator') AS name,
         a.email,
         'Active'::text AS status,
         CASE

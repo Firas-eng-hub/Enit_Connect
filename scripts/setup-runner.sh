@@ -5,7 +5,7 @@
 set -e
 
 RUNNER_DIR="/opt/actions-runner"
-REPO_URL="https://github.com/firaskali/ENIT-CONNECT"
+REPO_URL="https://github.com/Firas-eng-hub/Enit_Connect"
 
 echo "=== GitHub Actions Self-Hosted Runner Setup ==="
 echo ""

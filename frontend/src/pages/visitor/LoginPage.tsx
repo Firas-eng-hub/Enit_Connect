@@ -5,7 +5,9 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { PasswordInput } from '@/shared/ui/PasswordInput';
+import { AdminCodeForm } from '@/features/auth/AdminCodeForm';
 import { useAuth } from '@/features/auth/hooks/useAuth';
+import { loginErrorCode, loginErrorText } from '@/features/auth/loginErrors';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/Button';
 import { Alert } from '@/shared/ui/Alert';
@@ -20,15 +22,6 @@ const REDIRECTS: Record<UserType, string> = {
   admin: '/admin/home',
 };
 
-function getErrorMessage(err: unknown, fallback: string) {
-  if (err && typeof err === 'object') {
-    const response = (err as { response?: { data?: { message?: string } } }).response;
-    const message = response?.data?.message;
-    if (typeof message === 'string' && message.trim()) return message;
-  }
-  return fallback;
-}
-
 export function LoginPage() {
   const { t } = useTranslation();
   const location = useLocation();
@@ -38,6 +31,7 @@ export function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [pendingEmail, setPendingEmail] = useState('');
   const [pendingVerify, setPendingVerify] = useState(false);
+  const [adminChallenge, setAdminChallenge] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
   const { login } = useAuth();
@@ -63,12 +57,12 @@ export function LoginPage() {
     setPendingVerify(false);
 
     try {
-      await login(selectedType, data);
-      navigate(REDIRECTS[selectedType]);
+      const challenge = await login(selectedType, data);
+      if (challenge) setAdminChallenge(challenge);
+      else navigate(REDIRECTS[selectedType]);
     } catch (err: unknown) {
-      const message = getErrorMessage(err, t('auth.loginFailed'));
-      setError(message);
-      if (message.toLowerCase().includes('verify')) {
+      setError(loginErrorText(err, t));
+      if (loginErrorCode(err) === 'unverified') {
         setPendingVerify(true);
         setPendingEmail(data.email);
       }
@@ -76,6 +70,18 @@ export function LoginPage() {
       setIsLoading(false);
     }
   };
+
+  if (adminChallenge) {
+    return (
+      <AuthShell title={t('auth.adminCodeTitle')} description={t('auth.adminCodeBody')}>
+        <AdminCodeForm
+          challenge={adminChallenge}
+          onDone={() => navigate(REDIRECTS.admin)}
+          onBack={() => setAdminChallenge(null)}
+        />
+      </AuthShell>
+    );
+  }
 
   const typeOptions: { type: UserType; label: string }[] = [
     { type: 'student', label: t('auth.student') },

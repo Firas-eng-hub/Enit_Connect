@@ -1,4 +1,5 @@
-const { reminderRepository, savedSearchRepository } = require("../repositories");
+const { adminAuditRepository, reminderRepository, savedSearchRepository } = require("../repositories");
+const { scanAgain } = require("./document-scan");
 const { shortTime, tunisDay, tunisHour } = require("../utils/days");
 const { appUrl, email, formatSlot, notify } = require("./notices");
 const { offerLink } = require("./offer-notices");
@@ -155,7 +156,7 @@ const alertEmails = async () => {
 
 /** Runs everything; one failing part doesn't stop the others. Returns how many were sent. */
 const runDaily = async () => {
-  const jobs = { interviewsSoon, unansweredInterviews, closingOffers, alertEmails, prune: reminderRepository.prune };
+  const jobs = { interviewsSoon, unansweredInterviews, closingOffers, alertEmails, prune: reminderRepository.prune, pruneAudit: adminAuditRepository.prune };
   const result = {};
   for (const [name, job] of Object.entries(jobs)) {
     try {
@@ -177,6 +178,7 @@ const CHECK_EVERY_MS = 15 * 60 * 1000;
 const startTimer = () => {
   let lastDay = null;
   const check = async () => {
+    scanAgain().catch((err) => console.error("Document scan failed:", err.message || err));
     if (tunisHour() < FIRST_HOUR || lastDay === tunisDay()) return;
     lastDay = tunisDay();
     console.log("Daily reminders:", JSON.stringify(await runDaily()));

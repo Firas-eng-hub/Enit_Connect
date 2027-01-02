@@ -102,6 +102,29 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  # ==========================================
+  # Virus scanner for student documents (optional, needs about 2 GB of memory)
+  #
+  # To turn it on, add to the .env next to this file:  COMPOSE_PROFILES=antivirus
+  # and to the backend env file:                       CLAMAV_HOST=clamav
+  # The first start downloads the virus list and takes a few minutes. Until it answers,
+  # new documents are held back and then scanned again every 15 minutes.
+  # ==========================================
+  clamav:
+    container_name: tic-clamav
+    image: clamav/clamav:1.4
+    profiles: [ "antivirus" ]
+    restart: unless-stopped
+    volumes:
+      - clamav_data:/var/lib/clamav
+    networks:
+      - tic-network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
 networks:
   tic-network:
     driver: bridge
@@ -113,4 +136,7 @@ volumes:
     driver: local
   postgres_data:
     name: tic-postgres
+    driver: local
+  clamav_data:
+    name: tic-clamav
     driver: local

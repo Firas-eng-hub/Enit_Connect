@@ -1,4 +1,5 @@
 const NodeGeocoder = require('node-geocoder');
+const { runInBackground } = require('../utils/background');
 
 const geoapifyKey = process.env.GEOAPIFY_API_KEY;
 const openStreetOptions = {
@@ -75,73 +76,38 @@ const geocodeWithFallback = async (address, country, language) => {
   });
 };
 
-function latlng(req, res, callback) {
-  const clean = (value) => (value || '')
-    .toString()
-    .trim()
-    .replace(/[',]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  const address = clean(req.body.address);
-  const city = clean(req.body.city);
-  const country = (req.body.country || 'Tunisia').trim();
-  if (!address && !city) {
-    console.log('No address or city provided for geocoding');
-    callback(null);
-    return;
+const clean = (value) => String(value || '').replace(/[',\s]+/g, ' ').trim();
+
+const pickBestMatch = (results, city) => {
+  const wanted = city.toLowerCase();
+  const byCity = (results || []).find((item) =>
+    (item.city || item.administrativeLevels?.level2long || '').toLowerCase().includes(wanted));
+  return byCity || results?.[0] || null;
+};
+
+/**
+ * Coordinates of a place, or null. Leave `address` out for people: everything passed here is
+ * sent to the geocoding provider.
+ */
+const findCoordinates = async ({ address, city, country }) => {
+  const place = { address: clean(address), city: clean(city), country: clean(country) || 'Tunisia' };
+  if (!place.address && !place.city) return null;
+  const attempts = [[place.address, place.city, place.country], [place.city, place.country]]
+    .map((parts) => parts.filter(Boolean).join(', '));
+  for (const text of new Set(attempts)) {
+    const match = pickBestMatch(await geocodeWithFallback(text, place.country, 'en'), place.city);
+    if (match) return { latitude: match.latitude, longitude: match.longitude };
   }
-  const fullAddress = [address, city, country].filter(Boolean).join(', ');
+  return null;
+};
 
-  if (!fullAddress.trim()) {
-    console.log('No address provided for geocoding');
-    callback(null);
-    return;
-  }
-
-  const pickBestMatch = (results) => {
-    if (!results || results.length === 0) {
-      return null;
-    }
-    if (!city) {
-      return results[0];
-    }
-    const cityLower = city.toLowerCase();
-    const byCity = results.find((item) => {
-      const itemCity = (item.city || item.administrativeLevels?.level2long || '').toLowerCase();
-      return itemCity && itemCity.includes(cityLower);
-    });
-    return byCity || results[0];
-  };
-
-  geocodeWithFallback(fullAddress, country, 'en').then(result => {
-    const match = pickBestMatch(result);
-    if (match) {
-      callback(match);
-      return;
-    }
-    const fallbackAddress = city ? [city, country].filter(Boolean).join(', ') : '';
-    if (!fallbackAddress) {
-      console.log('No geocoding results found for:', fullAddress);
-      callback(null);
-      return;
-    }
-    geocodeWithFallback(fallbackAddress, country, 'en').then(fallback => {
-      const fallbackMatch = pickBestMatch(fallback);
-      if (fallbackMatch) {
-        callback(fallbackMatch);
-      } else {
-        console.log('No geocoding results found for:', fullAddress);
-        callback(null);
-      }
-    }).catch(err => {
-      console.error('Geocoding failed:', err.message);
-      callback(null);
-    });
-  }).catch(err => {
-    console.error('Geocoding failed:', err.message);
-    callback(null);
-  });
-}
+/** Find an account's coordinates after the response, so a slow provider never holds up a request. */
+const locateInBackground = (repository, id, place) =>
+  runInBackground(
+    findCoordinates(place)
+      .then((found) => found && repository.setCoordinates(id, found))
+      .catch((err) => console.error('Geocoding failed:', err.message))
+  );
 
 // Only lat/lon are ever forwarded to the geocoding provider. Passing the whole
 // req.query through let a caller inject arbitrary extra parameters into the
@@ -199,4 +165,4 @@ const geocodeText = (query, country, language) => {
   return geocodeWithFallback(query, country, language);
 };
 
-module.exports = { options: openStreetOptions, latlng, reverse, geocodeText };
+module.exports = { options: openStreetOptions, findCoordinates, locateInBackground, reverse, geocodeText };

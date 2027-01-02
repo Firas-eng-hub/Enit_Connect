@@ -4,6 +4,7 @@ const router = express.Router();
 const { authJwt } = require("../middlewares");
 const { validation } = require("../middlewares");
 const { offer } = require("../controllers");
+const { publishOfferLimiter } = require("../middlewares/rateLimiters");
 
 //Get All Offers
 router.get("/", authJwt.verifyAccount, offer.getAll);
@@ -14,7 +15,7 @@ router.get("/candidacies", authJwt.verifyToken, authJwt.isCompany, offer.getCand
 //Search for Offers by Property & Key
 router.get("/search", authJwt.verifyAccount, offer.getByKey);
 //Add Offer to Company with validation
-router.post("/", authJwt.verifyToken, authJwt.isCompany, validation.sqlInjectionCheck, validation.validate(validation.schemas.createOffer), offer.addOffer);
+router.post("/", authJwt.verifyToken, authJwt.isCompany, validation.sqlInjectionCheck, validation.validate(validation.schemas.createOffer), publishOfferLimiter, offer.addOffer);
 //Get Offer by ID with UUID validation
 router.get("/:id", authJwt.verifyAccount, validation.validate(validation.schemas.uuidParam, 'params'), offer.getOfferById);
 //Edit Offer of Company with validation

@@ -55,6 +55,8 @@ const notifications = {
         mentoringAccepted: { title: "{{name}} الآن مرشدك", message: "يمكنكما تبادل الرسائل الآن." },
         mentoringDeclined: { title: "تعذّر على {{name}} إرشادك حاليًا", message: "هناك خريجون آخرون متاحون." },
         mentoringMessage: { title: "رسالة جديدة من {{name}}", message: "اقرأها في محادثة الإرشاد." },
+        companyReview: { title: "شركة في انتظار الموافقة", message: "أكّدت {{name}} بريدها الإلكتروني." },
+        companyApproved: { title: "حساب شركتك مفتوح", message: "يمكنك نشر العروض الآن." },
         becameAlumni: { title: "أصبح حسابك حساب خريج", message: "يمكنك عرض الإرشاد على طلاب ENIT." },
     },
 };

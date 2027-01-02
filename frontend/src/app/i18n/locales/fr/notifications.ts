@@ -52,6 +52,8 @@ const notifications = {
         mentoringAccepted: { title: "{{name}} est maintenant votre mentor", message: "Vous pouvez désormais vous écrire." },
         mentoringDeclined: { title: "{{name}} ne peut pas vous accompagner pour le moment", message: "D'autres anciens sont disponibles." },
         mentoringMessage: { title: "Nouveau message de {{name}}", message: "Lisez-le dans votre conversation de mentorat." },
+        companyReview: { title: "Une entreprise attend votre approbation", message: "{{name}} a confirmé son adresse e-mail." },
+        companyApproved: { title: "Le compte de votre entreprise est ouvert", message: "Vous pouvez maintenant publier des offres." },
         becameAlumni: { title: "Votre compte est maintenant un compte ancien élève", message: "Vous pouvez proposer du mentorat aux étudiants de l'ENIT." },
     },
 };

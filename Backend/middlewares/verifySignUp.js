@@ -1,35 +1,17 @@
-const { studentRepository, companyRepository } = require("../repositories");
+const { companyRepository } = require("../repositories");
+const { serverError } = require("../utils/http");
 
-exports.checkDuplicateEmail = async (req, res, next) => {
-    try {
-        const student = await studentRepository.findByEmail(req.body.email);
-
-        if (student) {
-            return res.status(400).send({ message: "Failed! Email is already in use!" });
-        }
-
-        next();
-    } catch (err) {
-        console.error("[500]", req.method, req.originalUrl, err);
-        return res.status(500).send({ message: "Internal server error." });
+/**
+ * Two companies can't share a name. Whether the email address is taken is never said here: the
+ * controller gives the same answer either way.
+ */
+exports.checkCompanyName = async (req, res, next) => {
+  try {
+    if (await companyRepository.findByName(req.body.name)) {
+      return res.status(400).send({ message: "A company with this name is already registered.", code: "name_taken" });
     }
-};
-
-exports.checkDuplicateCompany = async (req, res, next) => {
-    try {
-        const company = await companyRepository.findByName(req.body.name);
-
-        if (company) {
-            return res.status(400).send({ message: "Failed! Company is already registered" });
-        }
-
-        if (await companyRepository.findByEmail(req.body.email)) {
-            return res.status(400).send({ message: "Failed! Email is already in use!" });
-        }
-
-        next();
-    } catch (err) {
-        console.error("[500]", req.method, req.originalUrl, err);
-        return res.status(500).send({ message: "Internal server error." });
-    }
+    return next();
+  } catch (err) {
+    return serverError(res, err);
+  }
 };

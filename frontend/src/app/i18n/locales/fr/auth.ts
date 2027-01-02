@@ -21,6 +21,15 @@ const auth = {
     showPassword: 'Afficher le mot de passe', hidePassword: 'Masquer le mot de passe',
     invalidEmail: 'Saisissez une adresse e-mail valide.', passwordRequired: 'Saisissez votre mot de passe.',
     loginFailed: "Échec de la connexion. Vérifiez votre e-mail, votre mot de passe et le type de compte.",
+    adminCodeTitle: 'Consultez votre e-mail', adminCodeBody: "Nous avons envoyé un code à 6 chiffres à votre adresse d'administration. Il ne sert qu'une fois.",
+    adminCode: 'Code de connexion', adminCodeBack: 'Recommencer',
+    errors: {
+        unverified: "Confirmez d'abord votre adresse e-mail.",
+        waitingForApproval: "L'ENIT vérifie encore le compte de votre entreprise. Vous recevrez un e-mail dès son approbation.",
+        invalidCode: "Ce code est erroné ou a expiré. Vérifiez-le, ou recommencez pour en recevoir un nouveau.",
+        tooManyCodes: "Trop de codes de connexion ont été envoyés aujourd'hui. Réessayez demain.",
+        tooManyAttempts: 'Trop de tentatives. Réessayez dans quelques minutes.',
+    },
 };
 
 export default auth;

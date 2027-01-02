@@ -1,26 +1,16 @@
+const bcrypt = require("bcrypt");
+const location = require("../config/geocoder.config");
+const nodemailer = require("../config/nodemailer.config");
+const { removeAccount } = require("../helpers/account-removal");
+const documentFiles = require("../helpers/document-files");
+const { REGISTERED, tellOwner } = require("../helpers/registration");
+const { openSession } = require("../helpers/session");
+const { companyRepository, offerRepository, studentRepository, adminRepository } = require("../repositories");
 const { serverError } = require("../utils/http");
 const { parseLimit, parseOffset } = require("../utils/pagination");
-const jwt = require("jsonwebtoken");
-const bcrypt = require("bcrypt");
-const { generateVerificationCode, getVerificationExpiry, getVerificationLimits } = require("../utils/verification");
-const location = require("../config/geocoder.config");
-const config = require("../config/auth.config");
-const nodemailer = require("../config/nodemailer.config");
-const {
-  companyRepository,
-  offerRepository,
-  studentRepository,
-  notificationRepository,
-  adminRepository,
-  refreshTokenRepository,
-} = require("../repositories");
+const { passwordMatches } = require("../utils/password");
 const { isUuid, pickAllowed } = require("../utils/validation");
-
-// A well-formed bcrypt hash of a discarded random value. Compared against when
-// no account matches, so an unknown email costs the same time as a known one
-// and cannot be distinguished by response latency.
-const DUMMY_PASSWORD_HASH =
-  "$2b$10$T5kVuZGqo8hrqAziZa3pcOwGlBpsxO4M63pWnEeiDkEggG2vtF.xi";
+const { generateVerificationCode, getVerificationExpiry } = require("../utils/verification");
 
 const mapCompanyRow = (row) => ({
   name: row.name,
@@ -82,211 +72,66 @@ exports.getUserInfo = async (req, res) => {
   }
 };
 
+/** The account waits for its email confirmation, then for an admin (helpers/company-review.js). */
 exports.signup = async (req, res) => {
   try {
+    // Hash first, whatever happens next: a known address takes as long as a new one.
     const hash = await bcrypt.hash(req.body.password, 10);
-    const email = (req.body.email || "").trim().toLowerCase();
-
-    const getLocation = () =>
-      new Promise((resolve) => {
-        location.latlng(req, res, (result) => {
-          resolve(result);
-        });
-      });
-
-    const locationResult = await getLocation();
-    const latitude = locationResult ? locationResult.latitude : null;
-    const longitude = locationResult ? locationResult.longitude : null;
-
-    let confirmCode = generateVerificationCode();
-    const verificationExpiresAt = getVerificationExpiry();
-    while (await companyRepository.findByConfirmationCode(confirmCode)) {
-      confirmCode = generateVerificationCode();
+    const existing = await companyRepository.findByEmail(req.body.email);
+    if (existing) {
+      tellOwner("company", existing);
+      return res.status(201).send(REGISTERED);
     }
+
+    const confirmationCode = generateVerificationCode();
     const company = await companyRepository.createCompany({
       name: req.body.name,
-      email,
+      email: req.body.email,
       password: hash,
-      confirmationCode: confirmCode,
-      verificationExpiresAt,
-      verificationAttempts: 0,
+      confirmationCode,
+      verificationExpiresAt: getVerificationExpiry(),
       country: req.body.country,
       address: req.body.address,
       city: req.body.city,
       website: req.body.website,
       phone: req.body.phone,
-      logo: req.body.logo,
       about: req.body.about,
-      latitude,
-      longitude,
       status: "Pending",
     });
+    res.status(201).send(REGISTERED);
 
-    try {
-      const admins = await adminRepository.listIds();
-      if (admins.length > 0) {
-        await notificationRepository.createMany(
-          admins.map((adminId) => ({
-            recipientType: "admin",
-            recipientId: adminId,
-            title: "New company account",
-            message: `${company.name} created a company account.`,
-            extra: { key: "companySignup", params: { name: company.name }, link: "/admin/search" },
-          }))
-        );
-      }
-    } catch (notifyError) {
-      console.warn("Company signup notifications failed:", notifyError.message || notifyError);
-    }
-
-    res.status(201).send({ message: "Company was registered successfully! Please check your email." });
-
-    nodemailer.sendConfirmationEmail(
-      company.name,
-      company.email,
-      company.confirmation_code
-    );
+    nodemailer.sendConfirmationEmail(company.name, company.email, confirmationCode);
+    return location.locateInBackground(companyRepository, company.id, company);
   } catch (err) {
     console.error("Company signup failed:", err);
+    if (res.headersSent) return undefined;
     return res.status(500).send({ message: "Registration failed. Please try again later." });
   }
 };
 
 exports.signin = async (req, res) => {
-  const authJwt = require("../middlewares/authJwt");
-
   try {
-    const email = (req.body.email || "").trim().toLowerCase();
-    const company = await companyRepository.findByEmail(email);
-
-    // Always run a bcrypt comparison, even when no account exists, so the
-    // response time does not reveal whether the email is registered.
-    let passwordIsValid = false;
-    try {
-      passwordIsValid = await bcrypt.compare(
-        req.body.password || "",
-        company ? company.password : DUMMY_PASSWORD_HASH
-      );
-    } catch (compareError) {
-      passwordIsValid = false;
-    }
-
-    if (!company || !passwordIsValid) {
+    const company = await companyRepository.findByEmail(req.body.email);
+    if (!(await passwordMatches(req.body.password, company))) {
       return res.status(401).send({ message: "Invalid email or password." });
     }
 
     // Account status is only disclosed AFTER the password is proven. Checking
     // it first turned this endpoint into an account-existence oracle.
-    if (company.status !== "Active") {
-      return res.status(401).send({
-        message: "Pending Account. Please Verify Your Email!",
+    if (company.status === "Review") {
+      return res.status(403).send({
+        message: "ENIT still has to approve your company account. We'll email you when it's open.",
+        code: "waiting_for_approval",
       });
     }
+    if (company.status !== "Active") {
+      return res.status(401).send({ message: "Pending Account. Please Verify Your Email!", code: "unverified" });
+    }
 
-    const token = jwt.sign({ email: company.email, id: company.id }, config.secret, {
-      expiresIn: "24h",
-    });
-
-    const refreshToken = await refreshTokenRepository.createToken(company.id, "Company");
-    authJwt.setAuthCookies(res, token, refreshToken, "company");
-
-    return res.status(200).send({
-      id: company.id,
-      email: company.email,
-      name: company.name,
-      userType: "company",
-    });
+    await openSession(res, company, "company");
+    return res.status(200).send({ id: company.id, email: company.email, name: company.name, userType: "company" });
   } catch (err) {
     return serverError(res, err);
-  }
-};
-
-exports.verifyCompany = async (req, res) => {
-  try {
-    const code = req.body.code;
-    const email = (req.body.email || "").trim().toLowerCase();
-    if (!code) {
-      return res.status(400).send({ message: "Verification code is required." });
-    }
-
-    const { maxAttempts } = getVerificationLimits();
-    const isExpired = (expiresAt) =>
-      expiresAt && new Date(expiresAt).getTime() < Date.now();
-
-    let company = null;
-    if (email) {
-      company = await companyRepository.findByEmail(email);
-      if (!company) {
-        return res.status(400).send({ message: "Invalid verification code." });
-      }
-      if (company.status === "Active") {
-        return res.status(400).send({ message: "Account already verified." });
-      }
-      if ((company.verification_attempts || 0) >= maxAttempts) {
-        return res.status(429).send({ message: "Too many attempts. Please request a new code." });
-      }
-      if (isExpired(company.verification_expires_at)) {
-        return res.status(400).send({ message: "Verification code expired. Please request a new one." });
-      }
-      if (company.confirmation_code !== code) {
-        await companyRepository.incrementVerificationAttempts(company.id);
-        return res.status(400).send({ message: "Invalid verification code." });
-      }
-    } else {
-      company = await companyRepository.findByConfirmationCode(code);
-      if (!company) {
-        return res.status(404).send({ message: "Company Not found." });
-      }
-      if (company.status === "Active") {
-        return res.status(400).send({ message: "Account already verified." });
-      }
-      if ((company.verification_attempts || 0) >= maxAttempts) {
-        return res.status(429).send({ message: "Too many attempts. Please request a new code." });
-      }
-      if (isExpired(company.verification_expires_at)) {
-        return res.status(400).send({ message: "Verification code expired. Please request a new one." });
-      }
-    }
-
-    await companyRepository.verifyCompany(company.id);
-    res.status(200).send({ message: "Account Verified!" });
-  } catch (err) {
-    serverError(res, err);
-  }
-};
-
-exports.resendVerificationCode = async (req, res) => {
-  try {
-    const email = (req.body.email || "").trim().toLowerCase();
-    if (!email) {
-      return res.status(400).send({ message: "Email is required." });
-    }
-
-    let confirmCode = generateVerificationCode();
-    while (await companyRepository.findByConfirmationCode(confirmCode)) {
-      confirmCode = generateVerificationCode();
-    }
-
-    const verificationExpiresAt = getVerificationExpiry();
-    const company = await companyRepository.updateConfirmationCodeByEmail(
-      email,
-      confirmCode,
-      verificationExpiresAt
-    );
-    if (company) {
-      nodemailer.sendConfirmationEmail(
-        company.name,
-        company.email,
-        company.confirmation_code
-      );
-    }
-
-    return res.status(200).send({
-      message: "If that email exists, a new verification code has been sent.",
-    });
-  } catch (err) {
-    console.error("Resend company verification failed:", err);
-    return res.status(500).send({ message: "Unable to resend verification code." });
   }
 };
 
@@ -342,7 +187,8 @@ exports.getCompanyById = async (req, res) => {
 
   try {
     const company = await companyRepository.findById(req.query.id);
-    if (!company) {
+    // Companies that aren't approved yet are only visible to admins, in the admin area.
+    if (!company || company.status !== "Active") {
       return res.status(404).send({ message: "Company Not found." });
     }
 
@@ -404,15 +250,12 @@ exports.updateCompany = async (req, res) => {
       return res.status(400).send({ message: "Invalid company id." });
     }
     const updated = await companyRepository.updateCompany(companyId, {
-      status: "Active",
       name: req.body.name,
-      email: req.body.email,
       country: req.body.country,
       city: req.body.city,
       address: req.body.address,
       phone: req.body.phone,
       website: req.body.website,
-      logo: req.body.logo,
       about: req.body.about,
     });
     if (!updated) {
@@ -425,27 +268,16 @@ exports.updateCompany = async (req, res) => {
   }
 };
 
+/** The route already checked that the logo is the company's own (authJwt.isSelf). */
 exports.updateLogo = async (req, res) => {
-  if (req.id !== req.params.id) {
-    return res.status(404).send({ message: "Unauthorized!" });
-  }
-
+  if (!req.file) return res.status(400).send({ message: "No file uploaded." });
   try {
-    if (!isUuid(req.params.id)) {
-      return res.status(400).send({ message: "Invalid company id." });
-    }
-    const updateFields = req.file?.filename
-      ? `${process.env.BASE_URL}/uploads/${req.file.filename}`
-      : null;
-    if (updateFields) {
-      await companyRepository.updateLogo(req.params.id, updateFields);
-    } else {
-      await companyRepository.updateCompany(req.params.id, { status: "Active" });
-    }
-    res.status(200).send({ message: "Company updated" });
+    const previous = await companyRepository.updateLogo(req.id, documentFiles.buildUploadLink(req.file.filename));
+    documentFiles.removeFiles([previous]);
+    return res.status(200).send({ message: "Company updated" });
   } catch (err) {
-    console.error(err);
-    serverError(res, err);
+    documentFiles.safeUnlinkPath(req.file.path);
+    return serverError(res, err);
   }
 };
 
@@ -454,17 +286,13 @@ exports.deleteCompany = async (req, res) => {
     return res.status(404).send({ message: "Unauthorized!" });
   }
   try {
-    if (!isUuid(req.params.id)) {
-      return res.status(400).send({ message: "Invalid company id." });
-    }
-    const deleted = await companyRepository.deleteCompany(req.params.id);
+    const deleted = await removeAccount("company", req.id);
     if (!deleted) {
       return res.status(404).send({ message: "Company Not found." });
     }
-    res.status(200).send({ message: "Company deleted" });
+    return res.status(200).send({ message: "Company deleted" });
   } catch (err) {
-    console.error(err);
-    serverError(res, err);
+    return serverError(res, err);
   }
 };
 

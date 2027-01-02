@@ -92,7 +92,7 @@ describeWithDb("programs abroad", () => {
       ]);
       const label = `${method} ${url}`;
       expect([label, other.status, other.body.code]).toEqual([label, 403, "not_editor"]);
-      expect([label, unverified.status, unverified.body.code]).toEqual([label, 403, "not_editor"]);
+      expect([label, unverified.status]).toEqual([label, 401]);
       expect([label, fromCompany.status, anonymous.status]).toEqual([label, 401, 403]);
     }
     expect((await upload(student)).status).toBe(403);
@@ -108,7 +108,7 @@ describeWithDb("programs abroad", () => {
     expect(answer.status).toBe(403);
 
     await database.db.query("UPDATE students SET status = 'Pending' WHERE id = $1", [editor.id]);
-    expect((await as(editor, "get", "/manage")).status).toBe(403);
+    expect((await as(editor, "get", "/manage")).status).toBe(401);
     await database.db.query("UPDATE students SET status = 'Active' WHERE id = $1", [editor.id]);
   });
 

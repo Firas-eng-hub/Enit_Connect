@@ -118,6 +118,7 @@ CREATE TABLE IF NOT EXISTS companies (
   logo TEXT,
   latitude TEXT,
   longitude TEXT,
+  approved_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ,
   updated_at TIMESTAMPTZ,
   extra JSONB NOT NULL DEFAULT '{}'::jsonb
@@ -442,6 +443,8 @@ CREATE INDEX IF NOT EXISTS documents_creator_id_idx ON documents (creator_id);
 CREATE INDEX IF NOT EXISTS documents_category_idx ON documents (category);
 CREATE INDEX IF NOT EXISTS documents_access_level_idx ON documents (access_level);
 CREATE INDEX IF NOT EXISTS documents_scan_status_idx ON documents (scan_status);
+-- /uploads looks a file up by its name to decide who may read it.
+CREATE INDEX IF NOT EXISTS documents_file_name_idx ON documents (regexp_replace(link, '^.*/', ''));
 
 CREATE TABLE IF NOT EXISTS document_versions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -596,6 +599,7 @@ CREATE TABLE IF NOT EXISTS push_subscriptions (
 );
 CREATE INDEX IF NOT EXISTS push_subscriptions_recipient_idx ON push_subscriptions (recipient_type, recipient_id);
 
+-- "token" is the SHA-256 of the token in the cookie. extra.sid is the session it belongs to.
 CREATE TABLE IF NOT EXISTS refresh_tokens (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   token TEXT UNIQUE NOT NULL,
@@ -607,6 +611,37 @@ CREATE TABLE IF NOT EXISTS refresh_tokens (
 );
 CREATE INDEX IF NOT EXISTS refresh_tokens_user_id_idx ON refresh_tokens (user_id);
 CREATE INDEX IF NOT EXISTS refresh_tokens_expires_at_idx ON refresh_tokens (expires_at);
+
+-- Sessions that were signed out before their access token expired. Rows are only needed until then.
+CREATE TABLE IF NOT EXISTS revoked_sessions (
+  sid TEXT PRIMARY KEY,
+  expires_at TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX IF NOT EXISTS revoked_sessions_expires_at_idx ON revoked_sessions (expires_at);
+
+-- Second step of the admin sign-in: one emailed code per attempt.
+CREATE TABLE IF NOT EXISTS admin_login_codes (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  admin_id UUID NOT NULL REFERENCES admins (id) ON DELETE CASCADE,
+  code_hash TEXT NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  expires_at TIMESTAMPTZ NOT NULL,
+  used_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS admin_login_codes_admin_idx ON admin_login_codes (admin_id, created_at DESC);
+
+-- What admins changed, and when. Kept after the admin account is gone, so no foreign key.
+CREATE TABLE IF NOT EXISTS admin_audit_logs (
+  id BIGSERIAL PRIMARY KEY,
+  admin_id UUID NOT NULL,
+  action TEXT NOT NULL,
+  details JSONB NOT NULL DEFAULT '{}'::jsonb,
+  ip TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS admin_audit_logs_created_idx ON admin_audit_logs (created_at DESC);
+CREATE INDEX IF NOT EXISTS admin_audit_logs_admin_idx ON admin_audit_logs (admin_id, created_at DESC);
 
 ALTER TABLE offer_candidacies
   ADD CONSTRAINT offer_candidacies_offer_id_fk

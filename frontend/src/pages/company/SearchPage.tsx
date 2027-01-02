@@ -17,7 +17,7 @@ const normalizeStudents = (rows: (Student & { id?: string })[]): Student[] =>
   rows.map((student) => ({ ...student, _id: student._id ?? student.id ?? '' }));
 
 const composeTo = (student: Student): ComposeLinkState => ({
-  composeTo: { id: student._id, type: 'student', name: `${student.firstname} ${student.lastname}`, email: '' },
+  composeTo: { id: student._id, type: 'student', name: `${student.firstname} ${student.lastname}` },
 });
 
 export function SearchPage() {
