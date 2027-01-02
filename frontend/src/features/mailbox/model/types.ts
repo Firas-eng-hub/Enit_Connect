@@ -38,7 +38,10 @@ export interface RecipientOption {
   id: string;
   type: RecipientRole;
   name: string;
-  email: string;
+  /** Only admins get addresses. */
+  email?: string;
+  /** Tells two people with the same name apart: class and promotion, or the city of a company. */
+  detail?: string | null;
   status?: string | null;
 }
 

@@ -92,6 +92,16 @@ const updateScanStatus = async (id, { link, scanStatus, scanError, scanCheckedAt
   );
 };
 
+/** Student files without an answer from the scanner, oldest first. */
+const listUnscanned = async () => {
+  const result = await db.query(
+    `SELECT id, link, mime_type, size_bytes FROM documents
+      WHERE type = 'file' AND scan_status IN ('pending', 'failed') AND link IS NOT NULL
+      ORDER BY created_at LIMIT ${MAX_LISTED}`
+  );
+  return result.rows;
+};
+
 const mapDocumentRow = (row) => ({
   id: row.id,
   title: row.title,
@@ -115,6 +125,7 @@ module.exports = {
   listResources,
   setAudience,
   deleteAdminFile,
+  listUnscanned,
   updateScanStatus,
   mapDocumentRow,
 };

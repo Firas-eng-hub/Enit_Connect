@@ -5,7 +5,7 @@
 
 import { afterEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
-import '@testing-library/jest-dom';
+import '@testing-library/jest-dom/vitest';
 
 // Clean up after each test
 afterEach(() => {
@@ -39,7 +39,7 @@ const localStorageMock = {
   removeItem: vi.fn(),
   clear: vi.fn(),
 };
-global.localStorage = localStorageMock as unknown as Storage;
+vi.stubGlobal('localStorage', localStorageMock);
 
 // Mock sessionStorage
 const sessionStorageMock = {
@@ -48,7 +48,7 @@ const sessionStorageMock = {
   removeItem: vi.fn(),
   clear: vi.fn(),
 };
-global.sessionStorage = sessionStorageMock as unknown as Storage;
+vi.stubGlobal('sessionStorage', sessionStorageMock);
 
 // Suppress console logs during tests unless VERBOSE=true
 if (!process.env.VERBOSE) {

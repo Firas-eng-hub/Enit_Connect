@@ -5,6 +5,8 @@ const rateLimit = require('express-rate-limit');
 const { authJwt } = require("../middlewares");
 const { validation } = require("../middlewares");
 const controller = require("../controllers/admin.controller");
+const adminSession = require("../controllers/adminSession.controller");
+const { adminCodeLimiter } = require("../middlewares/rateLimiters");
 const resources = require("../controllers/resource.controller");
 const partnerController = require("../controllers/partner.controller");
 const notificationRoutes = require("./notification.routes");
@@ -30,8 +32,10 @@ const adminAuthLimiter = rateLimit({
 });
 
 //Login Admin with validation
-router.post("/", adminAuthLimiter, validation.sqlInjectionCheck, validation.validate(validation.schemas.login), controller.signin);
-router.post("/login", adminAuthLimiter, validation.sqlInjectionCheck, validation.validate(validation.schemas.login), controller.signin);
+router.post("/", adminAuthLimiter, validation.sqlInjectionCheck, validation.validate(validation.schemas.login), adminSession.signin);
+router.post("/login", adminAuthLimiter, validation.sqlInjectionCheck, validation.validate(validation.schemas.login), adminSession.signin);
+//Second step: the emailed code
+router.post("/login/verify", adminCodeLimiter, validation.validate(validation.schemas.adminLoginCode), adminSession.verifyCode);
 //Get All Students
 router.get("/allstudents", authJwt.verifyToken, authJwt.isAdmin, controller.getAllStudents);
 //Get All Companies
@@ -62,6 +66,8 @@ router.patch("/student/:id/type", authJwt.verifyToken, authJwt.isAdmin, validati
 router.delete("/student/:id", authJwt.verifyToken, authJwt.isAdmin, validation.validate(validation.schemas.uuidParam, 'params'), controller.deleteStudent);
 //Get Company informations by ID with UUID validation
 router.get("/company/:id", authJwt.verifyToken, authJwt.isAdmin, validation.validate(validation.schemas.uuidParam, 'params'), controller.getCompanyById);
+//Approve a company that registered itself
+router.post("/company/:id/approve", authJwt.verifyToken, authJwt.isAdmin, validation.validate(validation.schemas.uuidParam, 'params'), controller.approveCompany);
 //Edit Company informations with validation
 router.patch("/company/:id", authJwt.verifyToken, authJwt.isAdmin, validation.validate(validation.schemas.uuidParam, 'params'), validation.sqlInjectionCheck, validation.validate(validation.schemas.updateCompany), controller.updateCompany);
 //Delete Company from database with UUID validation

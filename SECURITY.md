@@ -3,10 +3,21 @@
 ## 🔒 Security Measures Implemented
 
 ### 1. Authentication & Authorization
-- ✅ JWT tokens with 24-hour expiration
-- ✅ Bcrypt password hashing (10 rounds)
-- ✅ Role-based access control (Student, Company, Admin)
-- ✅ Token verification middleware on protected routes
+- ✅ Access tokens last 24 hours, refresh tokens 7 days. A refresh token is replaced on every use and
+      stored only as a hash; using a replaced one ends every session of that account
+- ✅ Every session has an id. Signing out ends it on the server (`revoked_sessions`), so a copied
+      token stops working too. Each request also checks that the account is still active
+- ✅ Bcrypt password hashing (10 rounds). A wrong address takes as long as a wrong password
+- ✅ Admins also enter a 6-digit code sent to their email (`controllers/adminSession.controller.js`):
+      works once, 5 guesses, 20 codes a day. `ADMIN_LOGIN_CODE=off` switches it off; without
+      `EMAIL_USER`/`EMAIL_PASS` it can't be sent and admins sign in with the password only
+- ✅ What admins change, and their sign-ins, are logged without the values in `admin_audit_logs`
+      (kept for a year). Reading somebody's mailbox is logged in `mail_audit_logs`
+- ✅ Role-based access control (Student, Company, Admin), read from the database, not the token
+- ✅ Companies that register themselves wait for an admin's approval (status `Review`) before they can
+      sign in or be seen. Confirming the email, a password reset or an admin edit doesn't skip it
+- ✅ Registration, sign-in, confirmation and new codes don't tell whether an address has an account
+      (the owner of a known address gets an email instead)
 - ✅ Password reset by emailed 6-digit code (`Backend/controllers/password.controller.js`):
       stored as an HMAC keyed by the server secret, valid once and for a few minutes,
       5 guesses per code (counted before comparing), one code per minute and 10 per day per account.
@@ -25,10 +36,13 @@
 
 ### 2. Rate Limiting
 - ✅ General API rate limit per 15 minutes: 400 requests per signed-in account, 100 per IP for everyone else
-- ✅ Authentication endpoints: 5 attempts per 15 minutes
-- ✅ Admin authentication: 3 attempts per 15 minutes (stricter)
+- ✅ Sign-in: 5 failed attempts per 15 minutes, 3 for admins, and 15 admin codes
+- ✅ Registration: 3 per address and 60 per IP an hour. New confirmation codes: one a minute and 5 an hour per address
 - ✅ Password reset: 5 code requests and 10 code entries per account and IP per 15 minutes
+- ✅ Publishing offers: 10 an hour per company
 - ✅ Mentoring: 10 requests per hour and 60 messages per 15 minutes per person
+- ✅ nginx sets `X-Forwarded-For` to the real address instead of appending to what the client sent, so
+      nobody can fake an address to get around these limits
 
 ### 3. Input Validation & Sanitization
 - ✅ SQL injection protection: all queries are parameterized (`pg` bound params);
@@ -46,14 +60,19 @@
 - ✅ CSRF Origin/Referer guard on all state-changing methods (required because
       production runs `COOKIE_SAMESITE=none`; CORS alone does not stop a
       cross-site "simple" POST from executing)
-- ⚠️ Content Security Policy is currently DISABLED (`contentSecurityPolicy: false`
-      in `app.js`) to accommodate file uploads. Re-enabling it with an explicit
-      directive set is tracked in SECURITY_AUDIT.md.
+- ✅ Content Security Policy: `default-src 'none'` on the API, `script-src 'self'` on the site (nginx)
 
 ### 5. Data Protection
-- ✅ Environment variables for sensitive data
-- ✅ .env files excluded from git (.gitignore)
-- ✅ Passwords never stored in plain text
+- ✅ Uploaded files are checked on every download (`middlewares/uploadAccess.js`): a document opens only
+      for its owner, the company it was sent to, the people it was mailed to and admins. Profile pictures,
+      logos, news and program files are public. Private files are never cached
+- ✅ Deleting an account also deletes its files, sessions, mailbox and contact details. A company keeps
+      the name and the text of an application (`helpers/account-removal.js`)
+- ✅ Email addresses are shown to admins only. Others find people by name, with at least 2 letters
+- ✅ Only the city and country of a student go to the geocoding service, never the address
+- ✅ Student documents are scanned for viruses when `CLAMAV_HOST` (or `DOC_AV_SCAN_URL`) is set, and can't
+      be sent before the scanner answered. Off by default: see the `antivirus` profile in `deploy/docker-compose.yml`
+- ✅ Secrets come from environment variables; `.env` files are not in git
 
 ### 6. CI/CD & Supply Chain
 - CI blocks images on `npm audit --audit-level=high` (production deps) and on Trivy HIGH/CRITICAL findings with a fix; accepted exceptions live in `.trivyignore`
@@ -112,6 +131,13 @@ Please include:
 
 ## 📋 Security Updates
 
+### Security review (Jan 2027)
+- ✅ Server-side sign-out, hashed refresh tokens, emailed codes for admins, admin log
+- ✅ Approval of new companies, limits on offers, registrations and codes
+- ✅ Permission checks on uploaded files, full account deletion, hidden email addresses
+- ✅ Drafts and news for companies are no longer visible to visitors
+- ✅ Regression tests: `Backend/tests/integration/{sessions,signup,privacy}.test.js`
+
 ### Security Audit Remediation (Sep 2026)
 - ✅ Fixed broken access control in `isCompany` (authorizes the caller, not `?id=`)
 - ✅ Removed IDOR in company update and added offer ownership checks
@@ -132,22 +158,10 @@ Please include:
 - ✅ Added logout endpoint to invalidate tokens
 
 ### Known Limitations
-- ⚠️ File uploads need additional validation
-- ⚠️ Angular 10 is EOL (recommend upgrading to v17+)
-- ⚠️ No input validation middleware (express-validator not implemented)
-
-## 🔄 Recommended Updates
-
-### High Priority
-1. **Upgrade Dependencies:** Run `npm audit fix` regularly
-2. **Update Angular:** Migrate from v10 to v17+ (security patches)
-3. **Add Input Validation:** Implement express-validator on all POST/PATCH routes
-
-### Medium Priority
-1. **HTTPS Enforcement:** Force HTTPS in production
-2. **File Upload Validation:** Validate file types, sizes, and scan for malware
-3. **API Versioning:** Implement /api/v1/ for future compatibility
-4. **Audit Logging:** Log all authentication attempts and admin actions
+- ⚠️ The nginx config in this repository listens on port 80 only. Until HTTPS is added in front of it,
+      passwords and sessions travel unencrypted on the network
+- ⚠️ Rate limits are counted in memory, so on Vercel each instance has its own
+- ⚠️ Virus scanning is off until a scanner is configured
 
 ## 📚 Security Resources
 
@@ -158,4 +172,4 @@ Please include:
 
 ---
 
-**Last Updated:** December 21, 2026
+**Last Updated:** January 2, 2027

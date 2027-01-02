@@ -51,6 +51,8 @@ const mailbox = {
     compose: "رسالة جديدة",
     composeTitle: "رسالة جديدة",
     searchRecipients: "ابحث عن المستلمين بالاسم أو البريد",
+    searchRecipientsByName: "ابحث عن المستلمين بالاسم",
+    searchHint: "اكتب حرفين على الأقل من الاسم للعثور على شخص.",
     loadingRecipients: "جارٍ تحميل المستلمين…",
     noRecipients: "لم يُعثر على مستلمين.",
     subject: "الموضوع",

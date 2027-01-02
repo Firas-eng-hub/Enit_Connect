@@ -51,6 +51,8 @@ const mailbox = {
     compose: "Compose",
     composeTitle: "Compose Message",
     searchRecipients: "Search recipients by name or email",
+    searchRecipientsByName: "Search recipients by name",
+    searchHint: "Type at least 2 letters of a name to find people.",
     loadingRecipients: "Loading recipients...",
     noRecipients: "No recipients found.",
     subject: "Subject",

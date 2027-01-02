@@ -6,7 +6,7 @@ const {
   companyRepository,
   offerViewRepository,
 } = require("../repositories");
-const { isUuid, pickAllowed } = require("../utils/validation");
+const { isUuid, parseJson, pickAllowed } = require("../utils/validation");
 
 const allowedSearchFields = {
   title: "title",
@@ -27,7 +27,7 @@ const visibleCandidacies = (offer, candidacies, requesterId) => {
 const buildOffersWithCandidacies = async (offers, requesterId) => {
   if (!offers.length) return [];
   const offerIds = offers.map((offer) => offer.id);
-  const candidacyRows = await offerRepository.listCandidaciesByOfferIds(offerIds);
+  const candidacyRows = await offerRepository.listCandidaciesByOfferIds(offerIds, requesterId);
   const candidacyMap = new Map();
   candidacyRows.forEach((row) => {
     const list = candidacyMap.get(row.offer_id) || [];
@@ -189,15 +189,22 @@ exports.updateOffer = async (req, res) => {
     if (String(existing.company_id) !== String(req.id)) {
       return res.status(403).send({ message: "Unauthorized offer access." });
     }
-    const updated = await offerRepository.updateOffer(offerId, {
-      title: req.body.title,
-      type: req.body.type,
-      start: req.body.start || req.body.start_date,
-      end: req.body.end || req.body.end_date,
-      applyBy: req.body.apply_by === undefined ? existing.apply_by : req.body.apply_by,
-      content: req.body.content,
-      docs: req.body.docs,
-    });
+    // Only what was sent changes. An empty end date or last day to apply removes it.
+    const { title, type, content, start, start_date: startDate, end, end_date: endDate, apply_by: applyBy } = req.body;
+    const sent = (value, current) => (value === undefined ? current : value);
+    const next = {
+      title: title || existing.title,
+      type: type || existing.type,
+      start: start || startDate || existing.start_date,
+      end: sent(end, sent(endDate, existing.end_date)),
+      applyBy: sent(applyBy, existing.apply_by),
+      content: content || existing.content,
+      docs: parseJson(existing.docs, []),
+    };
+    if (next.end && next.start && new Date(next.end) <= new Date(next.start)) {
+      return res.status(400).send({ message: "End date must be greater than start date" });
+    }
+    const updated = await offerRepository.updateOffer(offerId, next);
     if (!updated) {
       return res.status(404).send({ message: "Offer not found." });
     }

@@ -21,6 +21,15 @@ const auth = {
     showPassword: 'Show password', hidePassword: 'Hide password',
     invalidEmail: 'Enter a valid email address.', passwordRequired: 'Enter your password.',
     loginFailed: "Sign-in failed. Check your email address, password and account type.",
+    adminCodeTitle: 'Check your email', adminCodeBody: 'We sent a 6-digit code to your admin address. It works once.',
+    adminCode: 'Sign-in code', adminCodeBack: 'Start again',
+    errors: {
+        unverified: 'Confirm your email address first.',
+        waitingForApproval: 'ENIT is still checking your company account. You get an email once it is approved.',
+        invalidCode: "That code is wrong or has expired. Check it, or start again to get a new one.",
+        tooManyCodes: 'Too many sign-in codes were sent today. Try again tomorrow.',
+        tooManyAttempts: 'Too many attempts. Try again in a few minutes.',
+    },
 };
 
 export default auth;

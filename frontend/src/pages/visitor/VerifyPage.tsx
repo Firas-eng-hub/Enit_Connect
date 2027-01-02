@@ -32,7 +32,7 @@ export function VerifyPage() {
   );
   const [verifyError, setVerifyError] = useState<string | null>(null);
   const [resendError, setResendError] = useState<string | null>(null);
-  const [verifySuccess, setVerifySuccess] = useState(false);
+  const [verifySuccess, setVerifySuccess] = useState<'open' | 'waiting' | null>(null);
   const [resendMessage, setResendMessage] = useState<string | null>(null);
   const [isVerifying, setIsVerifying] = useState(false);
   const [isResending, setIsResending] = useState(false);
@@ -54,8 +54,9 @@ export function VerifyPage() {
     setIsVerifying(true);
     setVerifyError(null);
     try {
-      await httpClient.post(`/api/${selectedType}/confirm`, { code: data.code, email: data.email });
-      setVerifySuccess(true);
+      const response = await httpClient.post(`/api/${selectedType}/confirm`, { code: data.code, email: data.email });
+      // Companies that registered themselves can sign in once an admin approved them.
+      setVerifySuccess(response.data?.waitingForApproval ? 'waiting' : 'open');
     } catch (err: unknown) {
       setVerifyError(getErrorMessage(err, t('verifyPage.failed')));
     } finally {
@@ -77,6 +78,9 @@ export function VerifyPage() {
     }
   };
 
+  if (verifySuccess === 'waiting') {
+    return <AuthShell title={t('verifyPage.doneTitle')} description={t('verifyPage.waitingBody')}>{null}</AuthShell>;
+  }
   if (verifySuccess) {
     return (
       <AuthShell title={t('verifyPage.doneTitle')} description={t('verifyPage.doneBody')}>

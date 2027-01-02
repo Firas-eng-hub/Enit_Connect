@@ -25,8 +25,7 @@ const companyStats_routes = require("./routes/companyStats.routes");
 const cron_routes = require("./routes/cron.routes");
 const db = require("./db");
 const app = express();
-const path = require('path');
-const { UPLOADS_DIR } = require("./config/uploads.config");
+const uploads = require("./middlewares/uploadAccess");
 
 // ============================================
 // Trust Proxy (required when behind nginx/load balancer)
@@ -139,38 +138,8 @@ app.get("/ready", async (req, res) => {
   }
 });
 
-// Serve uploaded files statically
-// Uploaded files are untrusted: never let the browser render them as active content.
-const INLINE_UPLOAD_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".webp", ".gif", ".pdf"]);
-// Old document versions live in uploads/versions/ under predictable names. They are only
-// served through the authenticated version-download endpoints, never statically.
-// Checked on the decoded, normalised path, the same way serve-static resolves it.
-const PRIVATE_UPLOAD_DIRS = new Set(["versions"]);
-app.use("/uploads", (req, res, next) => {
-  let decoded;
-  try {
-    decoded = decodeURIComponent(req.path);
-  } catch (err) {
-    return res.status(400).end();
-  }
-  const firstSegment = path.posix.normalize(decoded).split("/").filter(Boolean)[0] || "";
-  if (PRIVATE_UPLOAD_DIRS.has(firstSegment.toLowerCase())) {
-    return res.status(404).end();
-  }
-  return next();
-});
-app.use("/uploads", express.static(UPLOADS_DIR, {
-  dotfiles: "deny",
-  index: false,
-  setHeaders: (res, filePath) => {
-    res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
-    res.setHeader("X-Content-Type-Options", "nosniff");
-    res.setHeader("Content-Security-Policy", "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox");
-    if (!INLINE_UPLOAD_EXTENSIONS.has(path.extname(filePath).toLowerCase())) {
-      res.setHeader("Content-Disposition", "attachment");
-    }
-  }
-}));
+// Uploaded files. Private ones need a session that may read them.
+app.use("/uploads", uploads);
 
 //Routes
 // Mount API routes

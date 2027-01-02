@@ -98,11 +98,16 @@ const listCandidacies = async (offerId) => {
   return result.rows;
 };
 
-const listCandidaciesByOfferIds = async (offerIds) => {
-  if (!offerIds.length) return [];
+/** The applications to these offers that `viewerId` may see: their own, or all of their company's offers. */
+const listCandidaciesByOfferIds = async (offerIds, viewerId) => {
+  if (!offerIds.length || !viewerId) return [];
   const result = await db.query(
-    "SELECT * FROM offer_candidacies WHERE offer_id = ANY($1::uuid[]) ORDER BY created_at DESC NULLS LAST, source_index ASC",
-    [offerIds]
+    `SELECT c.*
+       FROM offer_candidacies c
+       JOIN offers o ON o.id = c.offer_id
+      WHERE c.offer_id = ANY($1::uuid[]) AND (c.student_id = $2 OR o.company_id = $2)
+      ORDER BY c.created_at DESC NULLS LAST, c.source_index ASC`,
+    [offerIds, viewerId]
   );
   return result.rows;
 };

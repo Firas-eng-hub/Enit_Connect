@@ -42,7 +42,8 @@ const listIds = async () => {
 
 const normalizeUserType = (value) => {
   const next = String(value || "").trim().toLowerCase();
-  if (next === "students" || next === "companies" || next === "all") return next;
+  // "waiting": companies an admin still has to approve.
+  if (["students", "companies", "waiting", "all"].includes(next)) return next;
   return "all";
 };
 
@@ -110,7 +111,7 @@ const listUsersForBrowse = async ({ type, query, limit, offset }) => {
         c.website,
         c.created_at
       FROM companies c
-      WHERE ($1::text IN ('all', 'companies'))
+      WHERE ($1::text IN ('all', 'companies') OR ($1::text = 'waiting' AND c.status = 'Review'))
         AND (
           $2::text = ''
           OR (
@@ -163,7 +164,7 @@ const countUsersForBrowse = async ({ type, query }) => {
 
       SELECT c.id
       FROM companies c
-      WHERE ($1::text IN ('all', 'companies'))
+      WHERE ($1::text IN ('all', 'companies') OR ($1::text = 'waiting' AND c.status = 'Review'))
         AND (
           $2::text = ''
           OR (

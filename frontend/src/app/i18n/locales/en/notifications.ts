@@ -52,6 +52,8 @@ const notifications = {
         mentoringAccepted: { title: "{{name}} is now your mentor", message: "You can write to each other now." },
         mentoringDeclined: { title: "{{name}} can't mentor you right now", message: "Other alumni are available." },
         mentoringMessage: { title: "New message from {{name}}", message: "Read it in your mentoring conversation." },
+        companyReview: { title: "A company is waiting for approval", message: "{{name}} confirmed its email address." },
+        companyApproved: { title: "Your company account is open", message: "You can publish offers now." },
         becameAlumni: { title: "Your account is now an alumni account", message: "You can offer mentoring to ENIT students." },
     },
 };

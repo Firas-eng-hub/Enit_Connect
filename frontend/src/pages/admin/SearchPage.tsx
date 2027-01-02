@@ -1,16 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Search as SearchIcon, User, Building2, RefreshCw, Users, LayoutGrid, Table2 } from 'lucide-react';
 import httpClient from '@/shared/api/httpClient';
 import type { Student } from '@/entities/student/types';
 import type { Company } from '@/entities/company/types';
 import { AccountTypeSelect } from '@/features/admin-users/AccountTypeSelect';
+import { CompanyReview } from '@/features/admin-users/CompanyReview';
 
 type StudentSearchResult = Student & { resultType: 'student' };
 type CompanySearchResult = Company & { resultType: 'company' };
 type SearchResult = StudentSearchResult | CompanySearchResult;
-type UserFilter = 'all' | 'students' | 'companies';
+// "waiting": companies that an admin still has to approve.
+const FILTERS = ['all', 'students', 'companies', 'waiting'] as const;
+type UserFilter = (typeof FILTERS)[number];
 type ViewMode = 'cards' | 'table';
 
 type BrowseUsersResponse = {
@@ -34,7 +38,9 @@ export function SearchPage() {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
-  const [filter, setFilter] = useState<UserFilter>('all');
+  // In the address, so the notification about a waiting company opens the right list.
+  const [params, setParams] = useSearchParams();
+  const filter: UserFilter = FILTERS.find((option) => option === params.get('show')) ?? 'all';
   const [viewMode, setViewMode] = useState<ViewMode>('cards');
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
@@ -46,8 +52,6 @@ export function SearchPage() {
     return () => window.clearTimeout(timer);
   }, [query]);
 
-  const apiType = filter === 'students' ? 'students' : filter === 'companies' ? 'companies' : 'all';
-
   const {
     data,
     isLoading,
@@ -58,11 +62,11 @@ export function SearchPage() {
     isFetchingNextPage,
     isRefetching,
   } = useInfiniteQuery({
-    queryKey: ['admin-users-browse', apiType, debouncedQuery],
+    queryKey: ['admin-users-browse', filter, debouncedQuery],
     queryFn: async ({ pageParam }) => {
       const response = await httpClient.get<BrowseUsersResponse>('/api/admin/users', {
         params: {
-          type: apiType,
+          type: filter,
           q: debouncedQuery,
           limit: PAGE_SIZE,
           offset: pageParam,
@@ -75,7 +79,7 @@ export function SearchPage() {
       lastPage.pagination.hasMore
         ? lastPage.pagination.offset + lastPage.pagination.limit
         : undefined,
-    staleTime: 1000 * 60 * 5,
+    staleTime: filter === 'waiting' ? 0 : 1000 * 60 * 5,
     gcTime: 1000 * 60 * 30,
   });
 
@@ -134,18 +138,19 @@ export function SearchPage() {
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xs text-gray-500 font-semibold">{t('search.userType')}</span>
-              {(['all', 'students', 'companies'] as const).map((option) => (
+              {FILTERS.map((option) => (
                 <button
                   key={option}
                   type="button"
-                  onClick={() => setFilter(option)}
+                  onClick={() => setParams(option === 'all' ? {} : { show: option }, { replace: true })}
+                  aria-pressed={filter === option}
                   className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
                     filter === option
                       ? 'bg-ink text-white'
                       : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                   }`}
                 >
-                  {option === 'all' ? t('search.all') : option === 'students' ? t('search.students') : t('search.companies')}
+                  {t(`search.${option}`)}
                 </button>
               ))}
             </div>
@@ -236,7 +241,7 @@ export function SearchPage() {
                               : 'bg-yellow-100 text-yellow-700'
                           }`}
                         >
-                          {result.status}
+                          {t(`search.statuses.${result.status}`, { defaultValue: result.status })}
                         </span>
                       </div>
 
@@ -247,6 +252,9 @@ export function SearchPage() {
                     </div>
                     {result.resultType === 'student' && (
                       <AccountTypeSelect studentId={result._id} name={getDisplayName(result)} type={result.type} />
+                    )}
+                    {result.resultType === 'company' && result.status === 'Review' && (
+                      <CompanyReview companyId={result._id} name={getDisplayName(result)} />
                     )}
                   </div>
                 </article>
@@ -302,8 +310,13 @@ export function SearchPage() {
                                 : 'bg-yellow-100 text-yellow-700'
                             }`}
                           >
-                            {result.status}
+                            {t(`search.statuses.${result.status}`, { defaultValue: result.status })}
                           </span>
+                          {result.resultType === 'company' && result.status === 'Review' && (
+                            <div className="mt-2">
+                              <CompanyReview companyId={result._id} name={getDisplayName(result)} />
+                            </div>
+                          )}
                         </td>
                         <td className="px-4 py-3 text-gray-600">{result.email}</td>
                         <td className="px-4 py-3 text-gray-600">

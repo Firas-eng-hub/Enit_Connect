@@ -1,4 +1,5 @@
 const crypto = require("crypto");
+const config = require("../config/auth.config");
 
 const parseNumber = (value, fallback) => {
   const parsed = Number.parseInt(value, 10);
@@ -19,7 +20,20 @@ const getVerificationLimits = () => ({
   ttlMinutes: CODE_TTL_MINUTES,
 });
 
+// Codes are short, so a plain hash could be reversed from a leaked database. The server secret
+// keys the hash, and the purpose and the account id tie it to one use of one account.
+const hashCode = (purpose, accountId, code) =>
+  crypto.createHmac("sha256", config.secret).update(`${purpose}:${accountId}:${code}`).digest("hex");
+
+const codeMatches = (storedHash, purpose, accountId, code) => {
+  const a = Buffer.from(String(storedHash), "hex");
+  const b = Buffer.from(hashCode(purpose, accountId, code), "hex");
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+};
+
 module.exports = {
+  codeMatches,
+  hashCode,
   generateVerificationCode,
   getVerificationExpiry,
   getVerificationLimits,

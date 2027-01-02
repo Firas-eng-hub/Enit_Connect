@@ -1,11 +1,11 @@
-const { serverError } = require("../utils/http");
-const { broadcastInBackground } = require("../helpers/broadcast-notify");
-const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
-const { generateVerificationCode, getVerificationExpiry } = require("../utils/verification");
-const config = require("../config/auth.config");
 const nodemailer = require("../config/nodemailer.config");
 const location = require("../config/geocoder.config");
+const { removeAccount } = require("../helpers/account-removal");
+const { broadcastInBackground } = require("../helpers/broadcast-notify");
+const { tellApproved } = require("../helpers/company-review");
+const { notify } = require("../helpers/notices");
+const authJwt = require("../middlewares/authJwt");
 const {
   studentRepository,
   companyRepository,
@@ -13,12 +13,12 @@ const {
   offerRepository,
   messageRepository,
   newsRepository,
-  refreshTokenRepository,
 } = require("../repositories");
-const { isUuid, pickAllowed } = require("../utils/validation");
 const { accountTypeForPromotion } = require("../utils/account-type");
-const { notify } = require("../helpers/notices");
+const { serverError } = require("../utils/http");
 const { parseLimit, parseOffset } = require("../utils/pagination");
+const { isUuid, pickAllowed } = require("../utils/validation");
+const { generateVerificationCode, getVerificationExpiry } = require("../utils/verification");
 
 const mapStudentRow = (row) => ({
   firstname: row.firstname,
@@ -102,9 +102,12 @@ const newsNotice = ({ title }) => ({
   links: { student: "/user/home", company: "/company/home" },
 });
 
+/** Admins see everything, also drafts. Everybody else sees what is published for them. */
 exports.getNews = async (req, res) => {
   try {
-    const docs = await newsRepository.listAll();
+    const viewer = await authJwt.findViewer(req);
+    const docs =
+      viewer?.type === "admin" ? await newsRepository.listAll() : await newsRepository.listPublished(viewer?.type);
     const response = docs.map(newsRepository.mapNewsRow);
     res.status(200).send(response);
   } catch (err) {
@@ -322,45 +325,6 @@ exports.saveMessage = async (req, res) => {
   }
 };
 
-exports.signin = async (req, res) => {
-  const authJwt = require("../middlewares/authJwt");
-
-  try {
-    const email = (req.body.email || "").trim().toLowerCase();
-    const admin = await adminRepository.findByEmail(email);
-
-    if (!admin) {
-      return res.status(401).send({ message: "Invalid email or password." });
-    }
-
-    const passwordOk =
-      typeof req.body.password === "string" &&
-      typeof admin.password === "string" &&
-      admin.password.startsWith("$2") &&
-      (await bcrypt.compare(req.body.password, admin.password));
-    if (!passwordOk) {
-      return res.status(401).send({
-        message: "Invalid email or password.",
-      });
-    }
-
-    const token = jwt.sign({ email: admin.email, id: admin.id }, config.secret, { expiresIn: "24h" });
-    const refreshToken = await refreshTokenRepository.createToken(admin.id, "Admin");
-
-    authJwt.setAuthCookies(res, token, refreshToken, "admin");
-
-    return res.status(200).send({
-      name: "Administrator",
-      id: admin.id,
-      email: admin.email,
-      userType: "admin",
-    });
-  } catch (err) {
-    console.error("Admin signin failed:", err);
-    return res.status(500).send({ message: "Login failed. Please try again later." });
-  }
-};
-
 exports.getAllStudents = async (req, res) => {
   try {
     const docs = await studentRepository.listPage({
@@ -519,7 +483,6 @@ exports.updateStudent = async (req, res) => {
       return res.status(400).send({ message: "Invalid student id." });
     }
     const updated = await studentRepository.updateStudent(req.params.id, {
-      status: "Active",
       firstname: req.body.firstname,
       lastname: req.body.lastname,
       email: req.body.email,
@@ -553,15 +516,12 @@ exports.updateCompany = async (req, res) => {
       return res.status(400).send({ message: "Invalid company id." });
     }
     const updated = await companyRepository.updateCompany(req.params.id, {
-      status: "Active",
       name: req.body.name,
-      email: req.body.email,
       country: req.body.country,
       city: req.body.city,
       address: req.body.address,
       phone: req.body.phone,
       website: req.body.website,
-      logo: req.body.logo,
       about: req.body.about,
     });
     if (!updated) {
@@ -579,7 +539,7 @@ exports.deleteStudent = async (req, res) => {
     if (!isUuid(req.params.id)) {
       return res.status(400).send({ message: "Invalid student id." });
     }
-    const deleted = await studentRepository.deleteStudent(req.params.id);
+    const deleted = await removeAccount("student", req.params.id);
     if (!deleted) {
       return res.status(404).send({ message: "User Not found." });
     }
@@ -595,7 +555,7 @@ exports.deleteCompany = async (req, res) => {
     if (!isUuid(req.params.id)) {
       return res.status(400).send({ message: "Invalid company id." });
     }
-    const deleted = await companyRepository.deleteCompany(req.params.id);
+    const deleted = await removeAccount("company", req.params.id);
     if (!deleted) {
       return res.status(404).send({ message: "Company Not found." });
     }
@@ -612,7 +572,7 @@ exports.deleteStudents = async (req, res) => {
     for (const id of ids) {
       if (isUuid(id)) {
         // eslint-disable-next-line no-await-in-loop
-        await studentRepository.deleteStudent(id);
+        await removeAccount("student", id);
       }
     }
     res.status(200).send({ message: "Deleted" });
@@ -629,7 +589,7 @@ exports.deleteCompanies = async (req, res) => {
       const id = item.id || item;
       if (isUuid(id)) {
         // eslint-disable-next-line no-await-in-loop
-        await companyRepository.deleteCompany(id);
+        await removeAccount("company", id);
       }
     }
     res.status(200).send({ message: "Deleted" });
@@ -677,19 +637,14 @@ exports.addStudents = async (req, res) => {
     for (const item of st) {
       const plainPassword = item.password;
       const hash = await bcrypt.hash(plainPassword, 10);
-      let confirmCode = generateVerificationCode();
-      const verificationExpiresAt = getVerificationExpiry();
-      while (await studentRepository.findByConfirmationCode(confirmCode)) {
-        confirmCode = generateVerificationCode();
-      }
+      const confirmCode = generateVerificationCode();
       const student = await studentRepository.createStudent({
         firstname: item.firstname,
         lastname: item.lastname,
         email: item.email,
         password: hash,
         confirmationCode: confirmCode,
-        verificationExpiresAt,
-        verificationAttempts: 0,
+        verificationExpiresAt: getVerificationExpiry(),
         promotion: item.promotion,
         type: ["Student", "Alumni"].includes(item.type) ? item.type : accountTypeForPromotion(item.promotion),
         status: "Pending",
@@ -712,31 +667,16 @@ exports.addCompany = async (req, res) => {
       return res.status(400).send({ message: "Password must be at least 8 characters." });
     }
     const hash = await bcrypt.hash(req.body.password, 10);
-    let confirmCode = generateVerificationCode();
-    const verificationExpiresAt = getVerificationExpiry();
-    while (await companyRepository.findByConfirmationCode(confirmCode)) {
-      confirmCode = generateVerificationCode();
-    }
-
-    const getLocation = () =>
-      new Promise((resolve) => {
-        location.latlng(req, res, (result) => {
-          resolve(result);
-        });
-      });
-
-    const locationResult = await getLocation();
-    const latitude = locationResult ? locationResult.latitude : null;
-    const longitude = locationResult ? locationResult.longitude : null;
-
-    await companyRepository.createCompany({
+    const confirmCode = generateVerificationCode();
+    const company = await companyRepository.createCompany({
       status: "Pending",
+      // Added by an admin, so it only has to confirm its email.
+      approvedAt: new Date(),
       name: req.body.name,
       email: req.body.email,
       password: hash,
       confirmationCode: confirmCode,
-      verificationExpiresAt,
-      verificationAttempts: 0,
+      verificationExpiresAt: getVerificationExpiry(),
       country: req.body.country,
       address: req.body.address,
       city: req.body.city,
@@ -744,17 +684,25 @@ exports.addCompany = async (req, res) => {
       phone: req.body.phone,
       about: req.body.about,
       logo: req.body.logo,
-      latitude,
-      longitude,
     });
-
-    nodemailer.sendConfirmationEmail(
-      req.body.name,
-      req.body.email,
-      confirmCode
-    );
+    location.locateInBackground(companyRepository, company.id, company);
+    nodemailer.sendConfirmationEmail(req.body.name, req.body.email, confirmCode);
 
     return res.status(201).send({ message: "Company was registered successfully!" });
+  } catch (err) {
+    return serverError(res, err);
+  }
+};
+
+/** Let a company in that registered itself (helpers/company-review.js). */
+exports.approveCompany = async (req, res) => {
+  try {
+    const company = await companyRepository.approve(req.params.id);
+    if (!company) {
+      return res.status(404).send({ message: "This company doesn't exist or is already approved." });
+    }
+    await tellApproved(company);
+    return res.status(200).send({ id: company.id, status: company.status });
   } catch (err) {
     return serverError(res, err);
   }

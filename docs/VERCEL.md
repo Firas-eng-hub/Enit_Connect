@@ -6,7 +6,8 @@ The database is Neon Postgres (free plan), connected through the Vercel Marketpl
 
 ## Deploy
 
-1. Apply migrations first (the function never runs them): `cd Backend && DATABASE_URL=<unpooled Neon URL> npm run migrate`
+1. Apply migrations first (the function never runs them): `cd Backend && DATABASE_URL=<unpooled Neon URL> npm run migrate`.
+   Always before deploying: signed-in requests fail while a new table is missing.
 2. From the repo root: `npx vercel deploy --prod`
 
 ## Differences from the Docker production setup
@@ -23,4 +24,4 @@ The database is Neon Postgres (free plan), connected through the Vercel Marketpl
 (all the site URL), `COOKIE_SECURE=true`, `COOKIE_SAMESITE=lax`, `TRUST_PROXY=1`, `UPLOADS_DIR=/tmp/uploads`,
 `PG_POOL_MAX=3`, `PG_POOL_TIMEOUT=15000`, `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT` (device notifications, `npx web-push generate-vapid-keys`; empty = off),
 `CRON_SECRET` (a long random value; Vercel sends it to `/api/cron/daily`, the daily reminders scheduled in `vercel.json`; empty = no reminders),
-`PROGRAM_EDITOR_EMAIL` (the student account that writes the programs section).
+`ADMIN_LOGIN_CODE` (`off` = admins sign in without the emailed code), `PROGRAM_EDITOR_EMAIL` (the student account that writes the programs section).

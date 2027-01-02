@@ -154,8 +154,31 @@ const buildRepositories = () => ({
   refreshTokenRepository: {
     createToken: jest.fn(async () => "refresh-token-value"),
     findByToken: jest.fn(async () => null),
-    deleteByToken: jest.fn(async () => true),
     deleteById: jest.fn(async () => true),
+    deleteBySession: jest.fn(async () => 1),
+    deleteByUser: jest.fn(async () => []),
+  },
+  revokedSessionRepository: {
+    isRevoked: jest.fn(async () => false),
+    revoke: jest.fn(async () => undefined),
+  },
+  adminAuditRepository: { record: jest.fn(async () => undefined), prune: jest.fn() },
+  adminLoginCodeRepository: {
+    create: jest.fn(async () => null),
+    takeAttempt: jest.fn(async () => null),
+    consume: jest.fn(async () => false),
+  },
+  emailVerificationRepository: {
+    renewCode: jest.fn(async () => null),
+    takeAttempt: jest.fn(async () => null),
+    confirm: jest.fn(async () => null),
+  },
+  accountRemovalRepository: { remove: jest.fn(async () => null), listLeftovers: jest.fn(async () => []) },
+  fileAccessRepository: {
+    canRead: jest.fn(async () => false),
+    isDocument: jest.fn(async () => false),
+    isInNews: jest.fn(async () => false),
+    isInfected: jest.fn(async () => false),
   },
   offerViewRepository: { recordView: jest.fn(async () => ({})) },
   documentRepository: {
@@ -176,11 +199,15 @@ const buildRepositories = () => ({
   applicationViewRepository: {},
   passwordResetRepository: {
     // Every fixture account exists and never changed its password.
-    findPasswordState: jest.fn(async (id) =>
-      [IDS.STUDENT_ID, IDS.COMPANY_ID, IDS.VICTIM_COMPANY_ID, IDS.ADMIN_ID].includes(id)
-        ? { password_changed_at: null }
-        : null
-    ),
+    findPasswordState: jest.fn(async (id) => {
+      const userType = {
+        [IDS.STUDENT_ID]: "student",
+        [IDS.COMPANY_ID]: "company",
+        [IDS.VICTIM_COMPANY_ID]: "company",
+        [IDS.ADMIN_ID]: "admin",
+      }[id];
+      return userType ? { user_type: userType, status: "Active", password_changed_at: null } : null;
+    }),
   },
   mentoringRepository: { MAX_PENDING_REQUESTS: 3 },
 });

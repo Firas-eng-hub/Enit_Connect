@@ -1,4 +1,10 @@
+const accountRemovalRepository = require("./accountRemoval.repository");
 const adminRepository = require("./admin.repository");
+const adminAuditRepository = require("./adminAudit.repository");
+const adminLoginCodeRepository = require("./adminLoginCode.repository");
+const emailVerificationRepository = require("./emailVerification.repository");
+const fileAccessRepository = require("./fileAccess.repository");
+const revokedSessionRepository = require("./revokedSession.repository");
 const studentRepository = require("./student.repository");
 const companyRepository = require("./company.repository");
 const offerRepository = require("./offer.repository");
@@ -29,7 +35,13 @@ const programRepository = require("./program.repository");
 const reminderRepository = require("./reminder.repository");
 
 module.exports = {
+  accountRemovalRepository,
   adminRepository,
+  adminAuditRepository,
+  adminLoginCodeRepository,
+  emailVerificationRepository,
+  fileAccessRepository,
+  revokedSessionRepository,
   studentRepository,
   studentMapRepository,
   companyRepository,

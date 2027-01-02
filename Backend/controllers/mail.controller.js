@@ -10,6 +10,9 @@ const { parseLimit, parseOffset } = require("../utils/pagination");
 const { isUuid } = require("../utils/validation");
 const { notifyNewMessage } = require("../utils/mail-notifier");
 
+// Shorter searches would list everybody.
+const MIN_SEARCH_LENGTH = 2;
+
 const USER_TYPES = ["student", "company", "admin"];
 const BROADCAST_GROUPS = {
   all: ["student", "company", "admin"],
@@ -50,8 +53,9 @@ const mapUserDisplay = (type, user) => {
     return {
       id: user.id,
       type,
-      name: `${user.firstname || ""} ${user.lastname || ""}`.trim() || user.email,
+      name: `${user.firstname || ""} ${user.lastname || ""}`.trim() || "ENIT Connect user",
       email: user.email,
+      active: user.status === "Active",
       emailNotificationsEnabled,
     };
   }
@@ -59,8 +63,9 @@ const mapUserDisplay = (type, user) => {
     return {
       id: user.id,
       type,
-      name: user.name || user.email,
+      name: user.name || "ENIT Connect user",
       email: user.email,
+      active: user.status === "Active",
       emailNotificationsEnabled,
     };
   }
@@ -69,9 +74,20 @@ const mapUserDisplay = (type, user) => {
     type: "admin",
     name: (user.extra && user.extra.name) || "Administrator",
     email: user.email,
+    active: true,
     emailNotificationsEnabled,
   };
 };
+
+/** Mailbox entries as the reader may see them: addresses are only for admins. */
+const forReader = (actor, item) => {
+  if (!item || actor.type === "admin") return item;
+  const withoutEmail = (person) => ({ ...person, email: null });
+  return { ...item, sender: withoutEmail(item.sender), recipients: item.recipients.map(withoutEmail) };
+};
+
+const logMailboxAccess = (actor, entry) =>
+  mailRepository.createAuditLog({ actorId: actor.id, actorType: actor.type, ...entry });
 
 const findUserByType = async (userId, userType) => {
   if (!isUuid(userId)) return null;
@@ -158,7 +174,7 @@ const resolveRecipients = async ({ actor, recipients }) => {
   const resolved = [];
   for (const recipient of validated) {
     const user = await findUserByType(recipient.id, recipient.type);
-    if (user) {
+    if (user && (user.active || actor.type === "admin")) {
       resolved.push(user);
     }
   }
@@ -269,6 +285,13 @@ exports.listFolder = async (req, res) => {
 
       ownerId = target.id;
       ownerType = target.type;
+      if (ownerId !== actor.id) {
+        await logMailboxAccess(actor, {
+          action: "read_mailbox",
+          targetUserId: ownerId,
+          metadata: { userType: ownerType, folder: req.params.folder },
+        });
+      }
     }
 
     const limit = parseLimit(req.query.limit, 50, 100);
@@ -284,7 +307,7 @@ exports.listFolder = async (req, res) => {
     });
 
     return res.status(200).send({
-      data: items,
+      data: items.map((item) => forReader(actor, item)),
       pagination: {
         total,
         limit,
@@ -319,13 +342,16 @@ exports.getItem = async (req, res) => {
       item = await mailRepository.getMailboxItemById({
         itemId: req.params.itemId,
       });
+      if (item) {
+        await logMailboxAccess(actor, { action: "read_message", targetMessageId: item.messageId });
+      }
     }
 
     if (!item) {
       return res.status(404).send({ message: "Mailbox item not found." });
     }
 
-    return res.status(200).send(item);
+    return res.status(200).send(forReader(actor, item));
   } catch (err) {
     console.error("Get mailbox item failed:", err);
     return res.status(500).send({ message: "Unable to fetch mailbox item." });
@@ -475,7 +501,7 @@ exports.saveDraft = async (req, res) => {
 
     return res.status(201).send({
       message: "Draft saved.",
-      item: draft,
+      item: forReader(actor, draft),
     });
   } catch (err) {
     console.error("Save draft failed:", err);
@@ -507,7 +533,7 @@ exports.updateItem = async (req, res) => {
       return res.status(404).send({ message: "Mailbox item not found." });
     }
 
-    return res.status(200).send(updated);
+    return res.status(200).send(forReader(actor, updated));
   } catch (err) {
     console.error("Update mailbox item failed:", err);
     return res.status(500).send({ message: "Unable to update mailbox item." });
@@ -557,15 +583,21 @@ exports.searchRecipients = async (req, res) => {
         : allowedTypes.filter((type) => type === requestedType);
 
     const normalizedQuery = String(req.query.q || "").trim().toLowerCase();
+    const isAdmin = actor.type === "admin";
     const recipients = await mailRepository.searchRecipients({
-      types: targetTypes,
+      // Until something is typed, only the admins are listed. Otherwise this would be a directory.
+      types:
+        isAdmin || normalizedQuery.length >= MIN_SEARCH_LENGTH
+          ? targetTypes
+          : targetTypes.filter((type) => type === "admin"),
+      forAdmin: isAdmin,
       query: normalizedQuery,
       limit: parseLimit(req.query.limit, 25, 100),
       excludeId: actor.id,
       excludeType: actor.type,
     });
 
-    if (actor.type === "admin") {
+    if (isAdmin) {
       const broadcastOptions = [
         {
           id: "all",

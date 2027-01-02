@@ -51,8 +51,11 @@ const safeUnlinkPath = (filePath) => {
   }
 };
 
-/** Delete the files behind stored links. */
-const removeFiles = (links) => links.forEach((link) => safeUnlinkPath(resolveUploadPath(link)));
+/** Delete the files behind stored links. Links to other sites are left alone. */
+const removeFiles = (links) =>
+  links
+    .filter((link) => getLinkPathname(link)?.includes("/uploads/"))
+    .forEach((link) => safeUnlinkPath(resolveUploadPath(link)));
 
 /** What a fresh multer upload is stored as. The extension is the one the upload allowlist assigned. */
 const describeUpload = (file) => ({

@@ -1,4 +1,5 @@
 const db = require("../db");
+const { CONFIRMED_STATUS } = require("./emailVerification.repository");
 
 // Table per account type. Keys come from the validated request, never from raw input.
 const ACCOUNT_TABLES = { student: "students", company: "companies", admin: "admins" };
@@ -22,12 +23,15 @@ const recentRequests = async (userType, userId) => {
   return { count: Number(row.count || 0), lastAt: row.last_at ? new Date(row.last_at) : null };
 };
 
-/** When the account with this id, of any type, last changed its password. Null when there is none. */
+/**
+ * What decides whether the account with this id, of any type, may use its session: its status and
+ * its last password change. Null when there is none. Admins have no status, so they count as active.
+ */
 const findPasswordState = async (id) => {
   const result = await db.query(
-    `SELECT password_changed_at FROM students WHERE id = $1
-     UNION ALL SELECT password_changed_at FROM companies WHERE id = $1
-     UNION ALL SELECT password_changed_at FROM admins WHERE id = $1
+    `SELECT 'student' AS user_type, status, password_changed_at FROM students WHERE id = $1
+     UNION ALL SELECT 'company', status, password_changed_at FROM companies WHERE id = $1
+     UNION ALL SELECT 'admin', 'Active', password_changed_at FROM admins WHERE id = $1
      LIMIT 1`,
     [id]
   );
@@ -100,8 +104,8 @@ const takeAttempt = async (userType, userId, maxAttempts) => {
 };
 
 /**
- * Use up the code, store the new password and end every session, all or nothing.
- * Returns false when the code was already used by a parallel request.
+ * Use up the code, store the new password and end every session, all or nothing. Returns the
+ * account's new status, or null when the code was already used by a parallel request.
  */
 const consume = async ({ resetId, userType, userId, passwordHash }) =>
   db.withTransaction(async (client) => {
@@ -109,23 +113,24 @@ const consume = async ({ resetId, userType, userId, passwordHash }) =>
       "UPDATE password_resets SET used_at = now() WHERE id = $1 AND used_at IS NULL RETURNING id",
       [resetId]
     );
-    if (!claimed.rows.length) return false;
+    if (!claimed.rows.length) return null;
 
-    // The code proves the address is theirs, so an account still waiting for its first
-    // email confirmation becomes active. Admin accounts have no such status.
-    const activate =
-      userType === "admin"
-        ? ""
-        : `, status = CASE WHEN status = 'Pending' THEN 'Active' ELSE status END,
-             confirmation_code = NULL, verification_expires_at = NULL, verification_attempts = 0`;
-    await client.query(
+    // The code proves the address is theirs, so it also counts as the first email confirmation.
+    // Admin accounts have no such status.
+    const isAdmin = userType === "admin";
+    const confirm = isAdmin
+      ? ""
+      : `, status = CASE WHEN status = 'Pending' THEN ${CONFIRMED_STATUS[userType]} ELSE status END,
+           confirmation_code = NULL, verification_expires_at = NULL, verification_attempts = 0`;
+    const updated = await client.query(
       `UPDATE ${tableFor(userType)}
-          SET password = $1, password_changed_at = now(), updated_at = now()${activate}
-        WHERE id = $2`,
+          SET password = $1, password_changed_at = now(), updated_at = now()${confirm}
+        WHERE id = $2
+        RETURNING ${isAdmin ? "'Active'" : "status"} AS status`,
       [passwordHash, userId]
     );
     await endSessions(client, userType, userId);
-    return true;
+    return updated.rows[0]?.status || null;
   });
 
 module.exports = { findAccount, findPasswordState, recentRequests, createCode, takeAttempt, consume, changePassword };

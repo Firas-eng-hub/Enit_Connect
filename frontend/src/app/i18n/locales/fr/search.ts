@@ -86,6 +86,13 @@ const search = {
     accountType: "Type de compte de {{name}}",
     typeChanged: { Alumni: "{{name}} a maintenant un compte ancien élève.", Student: "{{name}} a maintenant un compte étudiant." },
     typeFailed: "Le type de compte n'a pas été modifié.",
+    waiting: "En attente d'approbation",
+    statuses: { Active: "Actif", Pending: "E-mail non confirmé", Review: "En attente d'approbation" },
+    approve: "Approuver", approveNamed: "Approuver {{name}}", approved: "{{name}} peut maintenant se connecter.",
+    approveFailed: "L'entreprise n'a pas été approuvée.",
+    decline: "Refuser", declineNamed: "Refuser {{name}}", declined: "{{name}} a été refusée.",
+    declineFailed: "L'entreprise n'a pas été refusée.",
+    declineTitle: "Refuser {{name}} ?", declineBody: "Le compte de l'entreprise sera supprimé. Cette action est définitive.",
 };
 
 export default search;

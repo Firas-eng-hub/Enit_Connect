@@ -86,6 +86,13 @@ const search = {
     accountType: "نوع حساب {{name}}",
     typeChanged: { Alumni: "أصبح حساب {{name}} حساب خريج.", Student: "أصبح حساب {{name}} حساب طالب." },
     typeFailed: "لم يتغير نوع الحساب.",
+    waiting: "في انتظار الموافقة",
+    statuses: { Active: "مفعّل", Pending: "البريد غير مؤكّد", Review: "في انتظار الموافقة" },
+    approve: "موافقة", approveNamed: "الموافقة على {{name}}", approved: "يمكن لـ {{name}} تسجيل الدخول الآن.",
+    approveFailed: "لم تتم الموافقة على الشركة.",
+    decline: "رفض", declineNamed: "رفض {{name}}", declined: "رُفضت {{name}}.",
+    declineFailed: "لم يتم رفض الشركة.",
+    declineTitle: "رفض {{name}}؟", declineBody: "سيُحذف حساب الشركة، ولا يمكن التراجع عن ذلك.",
 };
 
 export default search;

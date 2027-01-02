@@ -1,32 +1,28 @@
-const { serverError } = require("../utils/http");
-const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
-const { generateVerificationCode, getVerificationExpiry, getVerificationLimits } = require("../utils/verification");
 const nodemailer = require("../config/nodemailer.config");
 const location = require("../config/geocoder.config");
-const config = require("../config/auth.config");
-const { accountTypeForPromotion } = require("../utils/account-type");
-const { canEditPrograms } = require("../middlewares/programEditor");
 const applicationNotices = require("../helpers/application-notices");
+const { removeAccount } = require("../helpers/account-removal");
+const documentFiles = require("../helpers/document-files");
+const { REGISTERED, tellOwner } = require("../helpers/registration");
+const { openSession } = require("../helpers/session");
+const { canEditPrograms } = require("../middlewares/programEditor");
 const {
   studentRepository,
   applicationRepository,
   offerRepository,
-  postRepository,
   notificationRepository,
   adminRepository,
   companyRepository,
-  refreshTokenRepository,
 } = require("../repositories");
-const { isUuid, pickAllowed } = require("../utils/validation");
+const { accountTypeForPromotion } = require("../utils/account-type");
+const { runInBackground } = require("../utils/background");
 const { tunisDay } = require("../utils/days");
+const { serverError } = require("../utils/http");
 const { parseLimit, parseOffset } = require("../utils/pagination");
-
-// A well-formed bcrypt hash of a discarded random value. Compared against when
-// no account matches, so an unknown email costs the same time as a known one
-// and cannot be distinguished by response latency.
-const DUMMY_PASSWORD_HASH =
-  "$2b$10$T5kVuZGqo8hrqAziZa3pcOwGlBpsxO4M63pWnEeiDkEggG2vtF.xi";
+const { passwordMatches } = require("../utils/password");
+const { isUuid, pickAllowed } = require("../utils/validation");
+const { generateVerificationCode, getVerificationExpiry } = require("../utils/verification");
 
 const mapStudentRow = (row) => ({
   firstname: row.firstname,
@@ -124,139 +120,95 @@ exports.apply = async (req, res) => {
   }
 };
 
+/** The route already checked that the picture is the student's own (authJwt.isSelf). */
 exports.updatePicture = async (req, res) => {
-  let imagePath = `${process.env.BASE_URL}/uploads/`;
-  if (req.file && req.file.filename) {
-    imagePath += req.file.filename;
-  }
-
-  if (req.id !== req.params.id) {
-    return res.status(404).send({ message: "Unauthorized!" });
-  }
-
+  if (!req.file) return res.status(400).send({ message: "No file uploaded." });
   try {
-    await studentRepository.updatePicture(req.params.id, imagePath);
-    res.status(200).send({ message: "User updated" });
+    const previous = await studentRepository.updatePicture(req.id, documentFiles.buildUploadLink(req.file.filename));
+    documentFiles.removeFiles([previous]);
+    return res.status(200).send({ message: "User updated" });
   } catch (err) {
-    console.error(err);
-    serverError(res, err);
+    documentFiles.safeUnlinkPath(req.file.path);
+    return serverError(res, err);
   }
 };
 
 exports.signup = async (req, res) => {
   try {
+    // Hash first, whatever happens next: a known address takes as long as a new one.
     const hash = await bcrypt.hash(req.body.password, 10);
-    const email = (req.body.email || "").trim().toLowerCase();
-    let confirmCode = generateVerificationCode();
-    const verificationExpiresAt = getVerificationExpiry();
-    while (await studentRepository.findByConfirmationCode(confirmCode)) {
-      confirmCode = generateVerificationCode();
+    const existing = await studentRepository.findByEmail(req.body.email);
+    if (existing) {
+      tellOwner("student", existing);
+      return res.status(201).send(REGISTERED);
     }
 
-    const getLocation = () =>
-      new Promise((resolve) => {
-        location.latlng(req, res, (result) => {
-          resolve(result);
-        });
-      });
-
-    const locationResult = await getLocation();
-    const latitude = locationResult ? locationResult.latitude : null;
-    const longitude = locationResult ? locationResult.longitude : null;
-
+    const confirmationCode = generateVerificationCode();
     const student = await studentRepository.createStudent({
       firstname: req.body.firstname,
       lastname: req.body.lastname,
-      email,
+      email: req.body.email,
       password: hash,
-      confirmationCode: confirmCode,
-      verificationExpiresAt,
-      verificationAttempts: 0,
+      confirmationCode,
+      verificationExpiresAt: getVerificationExpiry(),
       country: req.body.country,
       city: req.body.city,
       address: req.body.address,
       phone: req.body.phone,
       type: accountTypeForPromotion(req.body.promotion),
-      workAt: req.body.workAt,
       class: req.body.class,
       promotion: req.body.promotion,
       linkedin: req.body.linkedin,
-      picture: req.body.picture,
       aboutme: req.body.aboutme,
-      latitude,
-      longitude,
       status: "Pending",
-      confirmationCode: confirmCode,
     });
+    res.status(201).send(REGISTERED);
 
-    try {
-      const admins = await adminRepository.listIds();
-      if (admins.length > 0) {
-        await notificationRepository.createMany(
-          admins.map((adminId) => ({
-            recipientType: "admin",
-            recipientId: adminId,
-            title: "New student account",
-            message: `${student.firstname} ${student.lastname} created a student account.`,
-            extra: { key: "studentSignup", params: { name: `${student.firstname} ${student.lastname}` }, link: "/admin/search" },
-          }))
-        );
-      }
-    } catch (notifyError) {
-      console.warn("Student signup notifications failed:", notifyError.message || notifyError);
-    }
-
-    res.status(201).send({ message: "User was registered successfully! Please check your email." });
-
-    nodemailer.sendConfirmationEmail(
-      student.firstname,
-      student.email,
-      student.confirmation_code
-    );
+    nodemailer.sendConfirmationEmail(student.firstname, student.email, confirmationCode);
+    // Only the city leaves the app, never a student's address.
+    location.locateInBackground(studentRepository, student.id, { city: student.city, country: student.country });
+    return tellAdmins(student);
   } catch (err) {
     console.error("Student signup failed:", err);
+    if (res.headersSent) return undefined;
     return res.status(500).send({ message: "Registration failed. Please try again later." });
   }
 };
 
+const tellAdmins = (student) => {
+  const name = `${student.firstname} ${student.lastname}`;
+  return runInBackground(
+    adminRepository
+      .listIds()
+      .then((admins) =>
+        notificationRepository.createMany(
+          admins.map((recipientId) => ({
+            recipientType: "admin",
+            recipientId,
+            title: "New student account",
+            message: `${name} created a student account.`,
+            extra: { key: "studentSignup", params: { name }, link: "/admin/search" },
+          }))
+        )
+      )
+      .catch((err) => console.warn("Student signup notifications failed:", err.message || err))
+  );
+};
+
 exports.signin = async (req, res) => {
-  const authJwt = require("../middlewares/authJwt");
-
   try {
-    const email = (req.body.email || "").trim().toLowerCase();
-    const student = await studentRepository.findByEmail(email);
-
-    // Always run a bcrypt comparison, even when no account exists, so the
-    // response time does not reveal whether the email is registered.
-    let passwordIsValid = false;
-    try {
-      passwordIsValid = await bcrypt.compare(
-        req.body.password || "",
-        student ? student.password : DUMMY_PASSWORD_HASH
-      );
-    } catch (compareError) {
-      passwordIsValid = false;
-    }
-
-    if (!student || !passwordIsValid) {
+    const student = await studentRepository.findByEmail(req.body.email);
+    if (!(await passwordMatches(req.body.password, student))) {
       return res.status(401).send({ message: "Invalid email or password." });
     }
 
     // Account status is only disclosed AFTER the password is proven. Checking
     // it first turned this endpoint into an account-existence oracle.
     if (student.status !== "Active") {
-      return res.status(401).send({
-        message: "Pending Account. Please Verify Your Email!",
-      });
+      return res.status(401).send({ message: "Pending Account. Please Verify Your Email!", code: "unverified" });
     }
 
-    const token = jwt.sign({ email: student.email, id: student.id }, config.secret, {
-      expiresIn: "24h",
-    });
-
-    const refreshToken = await refreshTokenRepository.createToken(student.id, "Student");
-    authJwt.setAuthCookies(res, token, refreshToken, "student");
-
+    await openSession(res, student, "student");
     return res.status(200).send({
       id: student.id,
       email: student.email,
@@ -267,95 +219,6 @@ exports.signin = async (req, res) => {
     });
   } catch (err) {
     return serverError(res, err);
-  }
-};
-
-exports.verifyUser = async (req, res) => {
-  try {
-    const code = req.body.code;
-    const email = (req.body.email || "").trim().toLowerCase();
-    if (!code) {
-      return res.status(400).send({ message: "Verification code is required." });
-    }
-
-    const { maxAttempts } = getVerificationLimits();
-    const isExpired = (expiresAt) =>
-      expiresAt && new Date(expiresAt).getTime() < Date.now();
-
-    let student = null;
-    if (email) {
-      student = await studentRepository.findByEmail(email);
-      if (!student) {
-        return res.status(400).send({ message: "Invalid verification code." });
-      }
-      if (student.status === "Active") {
-        return res.status(400).send({ message: "Account already verified." });
-      }
-      if ((student.verification_attempts || 0) >= maxAttempts) {
-        return res.status(429).send({ message: "Too many attempts. Please request a new code." });
-      }
-      if (isExpired(student.verification_expires_at)) {
-        return res.status(400).send({ message: "Verification code expired. Please request a new one." });
-      }
-      if (student.confirmation_code !== code) {
-        await studentRepository.incrementVerificationAttempts(student.id);
-        return res.status(400).send({ message: "Invalid verification code." });
-      }
-    } else {
-      student = await studentRepository.findByConfirmationCode(code);
-      if (!student) {
-        return res.status(404).send({ message: "User Not found." });
-      }
-      if (student.status === "Active") {
-        return res.status(400).send({ message: "Account already verified." });
-      }
-      if ((student.verification_attempts || 0) >= maxAttempts) {
-        return res.status(429).send({ message: "Too many attempts. Please request a new code." });
-      }
-      if (isExpired(student.verification_expires_at)) {
-        return res.status(400).send({ message: "Verification code expired. Please request a new one." });
-      }
-    }
-
-    await studentRepository.verifyStudent(student.id);
-    res.status(200).send({ message: "Account Verified!" });
-  } catch (err) {
-    serverError(res, err);
-  }
-};
-
-exports.resendVerificationCode = async (req, res) => {
-  try {
-    const email = (req.body.email || "").trim().toLowerCase();
-    if (!email) {
-      return res.status(400).send({ message: "Email is required." });
-    }
-
-    let confirmCode = generateVerificationCode();
-    while (await studentRepository.findByConfirmationCode(confirmCode)) {
-      confirmCode = generateVerificationCode();
-    }
-
-    const verificationExpiresAt = getVerificationExpiry();
-    const student = await studentRepository.updateConfirmationCodeByEmail(
-      email,
-      confirmCode,
-      verificationExpiresAt
-    );
-    if (student) {
-      nodemailer.sendConfirmationEmail(
-        student.firstname,
-        student.email,
-        student.confirmation_code
-      );
-    }
-
-    return res.status(200).send({
-      message: "If that email exists, a new verification code has been sent.",
-    });
-  } catch (err) {
-    console.error("Resend student verification failed:", err);
-    return res.status(500).send({ message: "Unable to resend verification code." });
   }
 };
 
@@ -501,44 +364,22 @@ exports.updateStudent = async (req, res) => {
   }
 
   try {
-    const getLocation = () =>
-      new Promise((resolve) => {
-        location.latlng(req, res, (result) => {
-          resolve(result);
-        });
-      });
-
-    let locationResult = null;
-    try {
-      locationResult = await getLocation();
-    } catch (err) {
-      console.error("Location lookup failed:", err);
-    }
-
-    const updateData = {
-      status: "Active",
+    const student = await studentRepository.updateStudent(req.id, {
       country: req.body.country,
       city: req.body.city,
       address: req.body.address,
       phone: req.body.phone,
-      type: req.body.type,
       workAt: req.body.workAt,
       class: req.body.class,
       promotion: req.body.promotion,
       linkedin: req.body.linkedin,
-      picture: req.body.picture,
       aboutme: req.body.aboutme,
-    };
-
-    if (locationResult) {
-      updateData.latitude = locationResult.latitude;
-      updateData.longitude = locationResult.longitude;
+    });
+    if (req.body.city || req.body.country) {
+      location.locateInBackground(studentRepository, req.id, { city: student?.city, country: student?.country });
     }
-
-    await studentRepository.updateStudent(req.params.id, updateData);
     return res.status(200).send({ message: "User updated" });
   } catch (err) {
-    console.error("Failed to update student:", err);
     return serverError(res, err);
   }
 };
@@ -578,13 +419,12 @@ exports.deleteStudent = async (req, res) => {
     return res.status(404).send({ message: "Unauthorized!" });
   }
   try {
-    const deleted = await studentRepository.deleteStudent(req.params.id);
+    const deleted = await removeAccount("student", req.id);
     if (!deleted) {
       return res.status(404).send({ message: "User Not found." });
     }
-    res.status(200).send({ message: "User deleted" });
+    return res.status(200).send({ message: "User deleted" });
   } catch (err) {
-    console.error(err);
-    serverError(res, err);
+    return serverError(res, err);
   }
 };

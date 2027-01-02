@@ -1,24 +1,24 @@
 const bcrypt = require("bcrypt");
-const crypto = require("crypto");
-const jwt = require("jsonwebtoken");
-const config = require("../config/auth.config");
 const nodemailer = require("../config/nodemailer.config");
-const authJwt = require("../middlewares/authJwt");
+const { askForReview } = require("../helpers/company-review");
+const { openSession } = require("../helpers/session");
 const {
   adminRepository,
   companyRepository,
   passwordResetRepository,
-  refreshTokenRepository,
   studentRepository,
 } = require("../repositories");
 const { runInBackground } = require("../utils/background");
 const { serverError } = require("../utils/http");
 const {
+  codeMatches,
   generateVerificationCode,
   getVerificationExpiry,
   getVerificationLimits,
+  hashCode,
 } = require("../utils/verification");
 
+const PURPOSE = "password-reset";
 const RESEND_COOLDOWN_MS = 60 * 1000;
 // With 5 guesses per code this caps an attacker at 50 guesses a day out of 1,000,000 codes.
 const MAX_CODES_PER_DAY = 10;
@@ -40,17 +40,6 @@ const accountName = (userType, account) => {
   return "Administrator";
 };
 
-// Codes are short, so a plain hash could be reversed from a leaked database. The server
-// secret keys the hash and the account id ties it to one account.
-const hashCode = (code, userId) =>
-  crypto.createHmac("sha256", config.secret).update(`password-reset:${userId}:${code}`).digest("hex");
-
-const sameHash = (left, right) => {
-  const a = Buffer.from(String(left), "hex");
-  const b = Buffer.from(String(right), "hex");
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
-};
-
 /** Create and send a code. Does nothing for unknown accounts or when asked too often. */
 const issueCode = async (userType, email) => {
   const account = await findAccount(userType, email);
@@ -64,7 +53,7 @@ const issueCode = async (userType, email) => {
   await passwordResetRepository.createCode({
     userType,
     userId: account.id,
-    codeHash: hashCode(code, account.id),
+    codeHash: hashCode(PURPOSE, account.id, code),
     expiresAt: getVerificationExpiry(),
   });
 
@@ -112,19 +101,20 @@ exports.resetPassword = async (req, res) => {
       ? await passwordResetRepository.takeAttempt(userType, account.id, maxAttempts)
       : null;
 
-    if (!reset || !sameHash(reset.code_hash, hashCode(code, account.id))) {
+    if (!reset || !codeMatches(reset.code_hash, PURPOSE, account.id, code)) {
       return res.status(400).send({ message: INVALID_CODE, code: "invalid_code" });
     }
 
-    const done = await passwordResetRepository.consume({
+    const status = await passwordResetRepository.consume({
       resetId: reset.id,
       userType,
       userId: account.id,
       passwordHash,
     });
-    if (!done) {
+    if (!status) {
       return res.status(400).send({ message: INVALID_CODE, code: "invalid_code" });
     }
+    if (status === "Review" && account.status === "Pending") await askForReview(account);
 
     nodemailer.sendNotice({
       to: account.email,
@@ -162,10 +152,7 @@ exports.changePassword = async (req, res) => {
     const passwordHash = await bcrypt.hash(req.body.password, 10);
     await passwordResetRepository.changePassword({ userType, userId: account.id, passwordHash });
 
-    const accessToken = jwt.sign({ email: account.email, id: account.id }, config.secret, { expiresIn: "24h" });
-    const sessionType = userType[0].toUpperCase() + userType.slice(1);
-    const refreshToken = await refreshTokenRepository.createToken(account.id, sessionType);
-    authJwt.setAuthCookies(res, accessToken, refreshToken, userType);
+    await openSession(res, account, userType);
 
     nodemailer.sendNotice({
       to: account.email,

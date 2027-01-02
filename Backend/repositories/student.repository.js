@@ -65,11 +65,6 @@ const findById = async (id) => {
   return result.rows[0] || null;
 };
 
-const findByConfirmationCode = async (code) => {
-  const result = await db.query("SELECT * FROM students WHERE confirmation_code = $1", [code]);
-  return result.rows[0] || null;
-};
-
 const listPage = async ({ limit = 200, offset = 0 } = {}) => {
   const result = await db.query(
     `SELECT ${LIST_COLUMNS} FROM students ORDER BY created_at DESC NULLS LAST LIMIT $1 OFFSET $2`,
@@ -169,9 +164,8 @@ const updateStudent = async (id, data) => {
          aboutme = COALESCE($14, aboutme),
          latitude = COALESCE($15, latitude),
          longitude = COALESCE($16, longitude),
-         status = COALESCE($17, status),
          updated_at = now()
-     WHERE id = $18
+     WHERE id = $17
      RETURNING *`,
     [
       data.firstname || null,
@@ -190,65 +184,26 @@ const updateStudent = async (id, data) => {
       data.aboutme || null,
       data.latitude || null,
       data.longitude || null,
-      data.status || null,
       id,
     ]
   );
   return result.rows[0] || null;
 };
 
-const updateConfirmationCodeByEmail = async (email, confirmationCode, expiresAt) => {
-  const result = await db.query(
-    `UPDATE students
-     SET confirmation_code = $1,
-         verification_expires_at = $2,
-         verification_attempts = 0,
-         status = CASE WHEN status = 'Active' THEN status ELSE 'Pending' END,
-         updated_at = now()
-     WHERE LOWER(email) = LOWER($3)
-       AND status <> 'Active'
-     RETURNING *`,
-    [confirmationCode, expiresAt || null, email]
-  );
-  return result.rows[0] || null;
-};
-
-const incrementVerificationAttempts = async (id) => {
-  const result = await db.query(
-    `UPDATE students
-     SET verification_attempts = COALESCE(verification_attempts, 0) + 1,
-         updated_at = now()
-     WHERE id = $1
-     RETURNING *`,
-    [id]
-  );
-  return result.rows[0] || null;
-};
-
+/** Store the new picture and return the link of the one it replaces. */
 const updatePicture = async (id, picture) => {
   const result = await db.query(
-    `UPDATE students
-     SET picture = $1, status = 'Active', updated_at = now()
-     WHERE id = $2
-     RETURNING *`,
+    `UPDATE students SET picture = $1, updated_at = now()
+       FROM (SELECT id, picture FROM students WHERE id = $2 FOR UPDATE) previous
+      WHERE students.id = previous.id
+      RETURNING previous.picture AS previous`,
     [picture, id]
   );
-  return result.rows[0] || null;
+  return result.rows[0]?.previous || null;
 };
 
-const verifyStudent = async (id) => {
-  const result = await db.query(
-    `UPDATE students
-     SET status = 'Active',
-         confirmation_code = NULL,
-         verification_expires_at = NULL,
-         verification_attempts = 0,
-         updated_at = now()
-     WHERE id = $1 RETURNING *`,
-    [id]
-  );
-  return result.rows[0] || null;
-};
+const setCoordinates = (id, { latitude, longitude }) =>
+  db.query("UPDATE students SET latitude = $2, longitude = $3 WHERE id = $1", [id, latitude, longitude]);
 
 const updateExtra = async (id, extra) => {
   const result = await db.query(
@@ -262,26 +217,17 @@ const updateExtra = async (id, extra) => {
   return result.rows[0] || null;
 };
 
-const deleteStudent = async (id) => {
-  const result = await db.query("DELETE FROM students WHERE id = $1", [id]);
-  return result.rowCount > 0;
-};
-
 module.exports = {
   createStudent,
   findByEmail,
   findById,
-  findByConfirmationCode,
   listPage,
   listIds,
   searchByKey,
   searchByName,
   searchByFilters,
   updateStudent,
-  updateConfirmationCodeByEmail,
-  incrementVerificationAttempts,
   updatePicture,
-  verifyStudent,
+  setCoordinates,
   updateExtra,
-  deleteStudent,
 };

@@ -1,20 +1,11 @@
-const jwt = require("jsonwebtoken");
 const rateLimit = require("express-rate-limit");
-const config = require("../config/auth.config");
+const { decodeToken, readToken } = require("../utils/access-token");
 
 const ipKey = (req) =>
   typeof rateLimit.ipKeyGenerator === "function" ? rateLimit.ipKeyGenerator(req.ip) : req.ip;
 
-/** The account of a valid session, or null. The route guards still check the account itself. */
-const sessionId = (req) => {
-  const token = req.cookies?.accessToken || req.headers.authorization?.split(" ")[1];
-  if (!token) return null;
-  try {
-    return jwt.verify(token, config.secret, { algorithms: ["HS256"] }).id || null;
-  } catch {
-    return null;
-  }
-};
+/** The account of a valid token, or null. The route guards still check the account itself. */
+const sessionId = (req) => decodeToken(readToken(req))?.id || null;
 
 // General API limit. Signed-in people are counted one by one, because a whole campus can share
 // one address; everyone else is counted per address. More room in development.
@@ -85,6 +76,31 @@ const changePasswordLimiter = limiter({
   keyGenerator: (req) => String(req.id),
 });
 
+const emailKey = (req) => String(req.body?.email || "").toLowerCase();
+
+// Registering, and asking for a new confirmation code. Both send an email to an address anybody
+// can type in, so requests that succeed count too. Per address the limit is strict. Per IP it is
+// wide, because a whole campus can share one. Runs after validation, which makes the email lowercase.
+const signupLimiter = [
+  limiter({ windowMinutes: 60, max: 60, message: "Too many registrations, please try again later." }),
+  limiter({ windowMinutes: 60, max: 3, message: "Too many registrations, please try again later.", keyGenerator: emailKey }),
+];
+const resendCodeLimiter = [
+  limiter({ windowMinutes: 15, max: 20, message: "Too many requests, please try again later." }),
+  limiter({ windowMinutes: 60, max: 5, message: "Too many codes were sent. Please try again in an hour.", keyGenerator: emailKey }),
+];
+
+// Second step of the admin sign-in. Every code also allows only 5 guesses, counted in the database.
+const adminCodeLimiter = limiter({ windowMinutes: 15, max: 15, message: "Too many attempts, please try again later." });
+
+// Every offer notifies students (runs after the company guard).
+const publishOfferLimiter = limiter({
+  windowMinutes: 60,
+  max: 10,
+  message: "You've published many offers. Please try again in an hour.",
+  keyGenerator: (req) => String(req.id),
+});
+
 // Mentoring writes are counted per signed-in person (runs after verifyToken).
 const mentoringRequestLimiter = limiter({
   windowMinutes: 60,
@@ -105,6 +121,10 @@ module.exports = {
   forgotPasswordLimiter,
   resetPasswordLimiter,
   changePasswordLimiter,
+  signupLimiter,
+  resendCodeLimiter,
+  adminCodeLimiter,
+  publishOfferLimiter,
   mentoringRequestLimiter,
   mentoringMessageLimiter,
 };

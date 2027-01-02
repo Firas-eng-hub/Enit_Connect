@@ -262,7 +262,7 @@ describe("A01:2021 Broken Access Control", () => {
       companyToken()
     );
     expect(res.status).toBe(200);
-    expect(listCandidaciesByOfferIdsMock).toHaveBeenCalledWith([OFFER_ID]);
+    expect(listCandidaciesByOfferIdsMock).toHaveBeenCalledWith([OFFER_ID], COMPANY_ID);
   });
 
   it("a single offer viewed by a non-owner exposes no other applicant's candidacy", async () => {

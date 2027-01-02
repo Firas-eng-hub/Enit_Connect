@@ -4,7 +4,8 @@ export interface Company {
   _id: string;
   name: string;
   email: string;
-  status: 'Pending' | 'Active';
+  /** "Review": the email is confirmed, an admin still has to approve the company. */
+  status: 'Pending' | 'Review' | 'Active';
   confirmationCode?: string;
   sector?: string;
   description?: string;

@@ -11,15 +11,15 @@ const createCompany = async (data) => {
   const result = await db.query(
     `INSERT INTO companies (
       status, confirmation_code, verification_expires_at, verification_attempts, name, email, password, website,
-      address, city, country, phone, about, logo, latitude, longitude, created_at, updated_at, extra
+      address, city, country, phone, about, logo, latitude, longitude, created_at, updated_at, extra, approved_at
     )
     VALUES (
       $1,$2,$3,$4,$5,$6,$7,
-      $8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19
+      $8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20
     )
     RETURNING *`,
     [
-      data.status || "Active",
+      data.status || "Pending",
       data.confirmationCode || null,
       data.verificationExpiresAt || null,
       data.verificationAttempts || 0,
@@ -38,6 +38,7 @@ const createCompany = async (data) => {
       data.createdAt || new Date(),
       data.updatedAt || null,
       toJson(data.extra || {}, {}),
+      data.approvedAt || null,
     ]
   );
   return result.rows[0];
@@ -55,11 +56,6 @@ const findById = async (id) => {
 
 const findByName = async (name) => {
   const result = await db.query("SELECT * FROM companies WHERE LOWER(name) = LOWER($1)", [name]);
-  return result.rows[0] || null;
-};
-
-const findByConfirmationCode = async (code) => {
-  const result = await db.query("SELECT * FROM companies WHERE confirmation_code = $1", [code]);
   return result.rows[0] || null;
 };
 
@@ -136,29 +132,23 @@ const searchByKey = async (column, key, { limit = 50, offset = 0, activeOnly = f
 const updateCompany = async (id, data) => {
   const result = await db.query(
     `UPDATE companies
-     SET status = COALESCE($1, status),
-         name = COALESCE($2, name),
-         email = COALESCE($3, email),
-         country = COALESCE($4, country),
-         city = COALESCE($5, city),
-         address = COALESCE($6, address),
-         phone = COALESCE($7, phone),
-         website = COALESCE($8, website),
-         logo = COALESCE($9, logo),
-         about = COALESCE($10, about),
+     SET name = COALESCE($1, name),
+         country = COALESCE($2, country),
+         city = COALESCE($3, city),
+         address = COALESCE($4, address),
+         phone = COALESCE($5, phone),
+         website = COALESCE($6, website),
+         about = COALESCE($7, about),
          updated_at = now()
-     WHERE id = $11
+     WHERE id = $8
      RETURNING *`,
     [
-      data.status || "Active",
       data.name || null,
-      data.email || null,
       data.country || null,
       data.city || null,
       data.address || null,
       data.phone || null,
       data.website || null,
-      data.logo || null,
       data.about || null,
       id,
     ]
@@ -166,54 +156,31 @@ const updateCompany = async (id, data) => {
   return result.rows[0] || null;
 };
 
-const updateConfirmationCodeByEmail = async (email, confirmationCode, expiresAt) => {
-  const result = await db.query(
-    `UPDATE companies
-     SET confirmation_code = $1,
-         verification_expires_at = $2,
-         verification_attempts = 0,
-         status = CASE WHEN status = 'Active' THEN status ELSE 'Pending' END,
-         updated_at = now()
-     WHERE LOWER(email) = LOWER($3)
-       AND status <> 'Active'
-     RETURNING *`,
-    [confirmationCode, expiresAt || null, email]
-  );
-  return result.rows[0] || null;
-};
-
-const incrementVerificationAttempts = async (id) => {
-  const result = await db.query(
-    `UPDATE companies
-     SET verification_attempts = COALESCE(verification_attempts, 0) + 1,
-         updated_at = now()
-     WHERE id = $1
-     RETURNING *`,
-    [id]
-  );
-  return result.rows[0] || null;
-};
-
+/** Store the new logo and return the link of the one it replaces. */
 const updateLogo = async (id, logo) => {
   const result = await db.query(
-    `UPDATE companies
-     SET logo = $1, status = 'Active', updated_at = now()
-     WHERE id = $2
-     RETURNING *`,
+    `UPDATE companies SET logo = $1, updated_at = now()
+       FROM (SELECT id, logo FROM companies WHERE id = $2 FOR UPDATE) previous
+      WHERE companies.id = previous.id
+      RETURNING previous.logo AS previous`,
     [logo, id]
   );
-  return result.rows[0] || null;
+  return result.rows[0]?.previous || null;
 };
 
-const verifyCompany = async (id) => {
+const setCoordinates = (id, { latitude, longitude }) =>
+  db.query("UPDATE companies SET latitude = $2, longitude = $3 WHERE id = $1", [id, latitude, longitude]);
+
+/**
+ * An admin approves the company. Returns it, or null when it doesn't exist or was approved before.
+ * One that hasn't confirmed its email yet becomes active as soon as it does.
+ */
+const approve = async (id) => {
   const result = await db.query(
     `UPDATE companies
-     SET status = 'Active',
-         confirmation_code = NULL,
-         verification_expires_at = NULL,
-         verification_attempts = 0,
-         updated_at = now()
-     WHERE id = $1 RETURNING *`,
+        SET approved_at = now(), status = CASE WHEN status = 'Review' THEN 'Active' ELSE status END, updated_at = now()
+      WHERE id = $1 AND approved_at IS NULL
+      RETURNING *`,
     [id]
   );
   return result.rows[0] || null;
@@ -231,11 +198,6 @@ const updateExtra = async (id, extra) => {
   return result.rows[0] || null;
 };
 
-const deleteCompany = async (id) => {
-  const result = await db.query("DELETE FROM companies WHERE id = $1", [id]);
-  return result.rowCount > 0;
-};
-
 const findByIds = async (ids) => {
   if (!ids.length) return [];
   const result = await db.query(
@@ -250,18 +212,15 @@ module.exports = {
   findByEmail,
   findById,
   findByName,
-  findByConfirmationCode,
   listPage,
   listForStudentBrowse,
   listIds,
   searchByKey,
   searchByName,
   updateCompany,
-  updateConfirmationCodeByEmail,
-  incrementVerificationAttempts,
   updateLogo,
-  verifyCompany,
+  setCoordinates,
+  approve,
   updateExtra,
-  deleteCompany,
   findByIds,
 };

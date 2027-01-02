@@ -65,6 +65,20 @@ const listAll = async () => {
   return result.rows;
 };
 
+/**
+ * Published news for visitors, or for one kind of account ("student", "company"), who also see
+ * what visitors see. News without an audience is for everybody.
+ */
+const listPublished = async (accountType) => {
+  const result = await db.query(
+    `SELECT * FROM news
+      WHERE status = 'published' AND (cardinality(audience) = 0 OR audience && $1::text[])
+      ORDER BY date DESC NULLS LAST`,
+    [["visitor", accountType].filter(Boolean)]
+  );
+  return result.rows;
+};
+
 const findById = async (id) => {
   const result = await db.query("SELECT * FROM news WHERE id = $1", [id]);
   return result.rows[0] || null;
@@ -111,6 +125,7 @@ module.exports = {
   createNews,
   updateNews,
   listAll,
+  listPublished,
   findById,
   deleteNews,
   mapNewsRow,

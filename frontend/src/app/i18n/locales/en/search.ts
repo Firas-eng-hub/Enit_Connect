@@ -86,6 +86,13 @@ const search = {
     accountType: "Account type of {{name}}",
     typeChanged: { Alumni: "{{name}} is now an alum.", Student: "{{name}} is now a student." },
     typeFailed: "The account type wasn't changed.",
+    waiting: "Waiting for approval",
+    statuses: { Active: "Active", Pending: "Email not confirmed", Review: "Waiting for approval" },
+    approve: "Approve", approveNamed: "Approve {{name}}", approved: "{{name}} can sign in now.",
+    approveFailed: "The company wasn't approved.",
+    decline: "Decline", declineNamed: "Decline {{name}}", declined: "{{name}} was declined.",
+    declineFailed: "The company wasn't declined.",
+    declineTitle: "Decline {{name}}?", declineBody: "This deletes the company's account. It can't be undone.",
 };
 
 export default search;

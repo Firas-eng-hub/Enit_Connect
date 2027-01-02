@@ -13,27 +13,39 @@ const app = require('../../app');
 
 const VERSIONS_DIR = path.join(__dirname, '..', '..', 'uploads', 'versions');
 const LEGACY_FILE = `jest-doc-${Date.now()}-v1.pdf`;
-const PUBLIC_FILE = `jest-file-${Date.now()}.pdf`;
+const PUBLIC_FILE = `news-jest-${Date.now()}.pdf`;
+const PRIVATE_FILE = `file-jest-${Date.now()}.pdf`;
 
 describe('app security wiring', () => {
   beforeAll(() => {
     fs.mkdirSync(VERSIONS_DIR, { recursive: true });
     fs.writeFileSync(path.join(VERSIONS_DIR, LEGACY_FILE), '%PDF-1.4 old version');
     fs.writeFileSync(path.join(VERSIONS_DIR, '..', PUBLIC_FILE), '%PDF-1.4 current');
+    fs.writeFileSync(path.join(VERSIONS_DIR, '..', PRIVATE_FILE), '%PDF-1.4 private');
   });
 
   afterAll(() => {
     fs.rmSync(path.join(VERSIONS_DIR, LEGACY_FILE), { force: true });
     fs.rmSync(path.join(VERSIONS_DIR, '..', PUBLIC_FILE), { force: true });
+    fs.rmSync(path.join(VERSIONS_DIR, '..', PRIVATE_FILE), { force: true });
   });
 
   describe('legacy version files are not served statically', () => {
-    it('still serves regular uploads, with the sandbox headers', async () => {
+    it('still serves public uploads, with the sandbox headers', async () => {
       const res = await request(app).get(`/uploads/${PUBLIC_FILE}`);
       expect(res.status).toBe(200);
       expect(res.headers['content-security-policy']).toContain('sandbox');
       expect(res.headers['x-content-type-options']).toBe('nosniff');
     });
+
+    it.each([`/uploads/${PRIVATE_FILE}`, `/uploads/x/..%2f${PRIVATE_FILE}`, `/uploads//%66ile${PRIVATE_FILE.slice(4)}`])(
+      'GET %s needs a session',
+      async (url) => {
+        const res = await request(app).get(url);
+        expect(res.status).toBe(401);
+        expect(res.text).not.toContain('private');
+      }
+    );
 
     it.each([
       `/uploads/versions/${LEGACY_FILE}`,

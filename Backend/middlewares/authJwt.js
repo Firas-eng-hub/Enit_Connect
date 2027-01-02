@@ -1,9 +1,13 @@
-const jwt = require("jsonwebtoken");
-const config = require("../config/auth.config.js");
-
-const VERIFY_OPTIONS = { algorithms: ["HS256"] };
-const { adminRepository, studentRepository, companyRepository, passwordResetRepository } = require("../repositories");
 const { isUuid } = require("../utils/validation");
+const { decodeToken, readToken } = require("../utils/access-token");
+const {
+  adminRepository,
+  studentRepository,
+  companyRepository,
+  passwordResetRepository,
+  revokedSessionRepository,
+} = require("../repositories");
+const { auditAdminRequest } = require("./adminAudit");
 
 // Cookie configuration for JWT tokens (env-driven for production)
 const cookieOptions = {
@@ -44,33 +48,36 @@ exports.clearAuthCookies = (res) => {
   res.clearCookie('userType', clearOptions);
 };
 
+const serverFailure = (res) => (err) => {
+  console.error("Session check failed:", err.message || err);
+  res.status(500).send({ message: "Internal server error." });
+};
+
+/** The session of a request: a valid token that wasn't signed out. Null otherwise. */
+const findSession = async (req) => {
+  const session = decodeToken(readToken(req));
+  if (!session || !isUuid(session.id)) return null;
+  return (await revokedSessionRepository.isRevoked(session.sid)) ? null : session;
+};
+exports.findSession = findSession;
+
 // Verify token from cookie or Authorization header (for backward compatibility)
 exports.verifyToken = (req, res, next) => {
-  // First try to get token from HTTP-only cookie
-  let token = req.cookies?.accessToken;
-
-  // Fallback to Authorization header for backward compatibility
-  if (!token && req.headers["authorization"]) {
-    token = req.headers["authorization"].split(' ')[1];
-  }
-
-  if (!token) {
+  if (!readToken(req)) {
     return res.status(403).send({ message: "No token provided!" });
   }
-
-  jwt.verify(token, config.secret, VERIFY_OPTIONS, (err, decoded) => {
-    if (err) {
-      // Token expired or invalid
-      return res.status(401).send({ message: "Unauthorized! Token invalid or expired." });
-    }
-    if (!isUuid(decoded.id)) {
-      return res.status(401).send({ message: "Unauthorized! Token invalid or expired." });
-    }
-    req.id = decoded.id;
-    req.email = decoded.email;
-    req.tokenIssuedAt = decoded.iat;
-    next();
-  });
+  return findSession(req)
+    .then((session) => {
+      if (!session) {
+        res.status(401).send({ message: "Unauthorized! Token invalid or expired." });
+        return;
+      }
+      req.id = session.id;
+      req.email = session.email;
+      req.tokenIssuedAt = session.issuedAt;
+      next();
+    })
+    .catch(serverFailure(res));
 };
 
 // A password change must end the sessions opened with the old password. Refresh tokens are
@@ -79,83 +86,60 @@ const isIssuedBeforePasswordChange = (user, issuedAt) => {
   if (!user?.password_changed_at || !issuedAt) return false;
   return issuedAt < Math.floor(new Date(user.password_changed_at).getTime() / 1000);
 };
-exports.isIssuedBeforePasswordChange = isIssuedBeforePasswordChange;
+
+/** Whether this account may still use a session opened at `issuedAt`. Admins have no status. */
+const mayUseSession = (account, issuedAt) =>
+  Boolean(account) &&
+  (account.status === undefined || account.status === "Active") &&
+  !isIssuedBeforePasswordChange(account, issuedAt);
+exports.mayUseSession = mayUseSession;
 
 // The same check for routes open to every role, which no role guard protects.
 const currentSession = (req, res, next) => {
   passwordResetRepository.findPasswordState(req.id)
     .then((account) => {
-      if (!account || isIssuedBeforePasswordChange(account, req.tokenIssuedAt)) {
+      if (!mayUseSession(account, req.tokenIssuedAt)) {
         res.status(401).send({ message: "Unauthorized!" });
       } else {
         next();
       }
     })
-    .catch(() => {
-      res.status(500).send({ message: "Internal server error." });
-    });
+    .catch(serverFailure(res));
 };
 /** For any signed-in account. Use verifyToken only in front of a role guard. */
 exports.verifyAccount = [exports.verifyToken, currentSession];
 
-exports.isAdmin = (req, res, next) => {
+/** Who is asking, on routes that also answer visitors: `{ id, type }`, or null for a visitor. */
+exports.findViewer = async (req) => {
+  const session = await findSession(req);
+  if (!session) return null;
+  const account = await passwordResetRepository.findPasswordState(session.id);
+  return mayUseSession(account, session.issuedAt) ? { id: session.id, type: account.user_type } : null;
+};
+
+// Identity comes ONLY from the verified token, never from the query string.
+const roleGuard = (role, repository) => (req, res, next) => {
   if (!isUuid(req.id)) {
     return res.status(401).send({ message: "Unauthorized!" });
   }
-  adminRepository.findById(req.id)
-    .then((admin) => {
-      if (!admin || isIssuedBeforePasswordChange(admin, req.tokenIssuedAt)) {
+  return repository.findById(req.id)
+    .then((account) => {
+      if (!mayUseSession(account, req.tokenIssuedAt)) {
         res.status(401).send({ message: "Unauthorized!" });
-      } else {
-        req.userRole = "admin";
-        req.account = admin;
-        next();
+        return;
       }
+      req.userRole = role;
+      req.account = account;
+      if (role === "admin") auditAdminRequest(req, res);
+      next();
     })
-    .catch((err) => {
-      res.status(500).send({ message: "Internal server error." });
-    });
+    .catch(serverFailure(res));
 };
 
-exports.isStudent = (req, res, next) => {
-  if (!isUuid(req.id)) {
-    return res.status(401).send({ message: "Unauthorized!" });
-  }
-  studentRepository.findById(req.id)
-    .then((student) => {
-      if (!student || isIssuedBeforePasswordChange(student, req.tokenIssuedAt)) {
-        res.status(401).send({ message: "Unauthorized!" });
-      } else {
-        req.userRole = "student";
-        req.account = student;
-        next();
-      }
-    })
-    .catch((err) => {
-      res.status(500).send({ message: "Internal server error." });
-    });
-};
+exports.isAdmin = roleGuard("admin", adminRepository);
+exports.isStudent = roleGuard("student", studentRepository);
+exports.isCompany = roleGuard("company", companyRepository);
 
-exports.isCompany = (req, res, next) => {
-  // Identity comes ONLY from the verified token, never from the query string.
-  const companyId = req.id;
-  if (!isUuid(companyId)) {
-    return res.status(401).send({ message: "Unauthorized!" });
-  }
-  companyRepository.findById(companyId)
-    .then((company) => {
-      if (!company || isIssuedBeforePasswordChange(company, req.tokenIssuedAt)) {
-        res.status(401).send({ message: "Unauthorized!" });
-      } else {
-        req.userRole = "company";
-        req.account = company;
-        next();
-      }
-    })
-    .catch((err) => {
-      res.status(500).send({ message: "Internal server error." });
-    });
-};
-
-// Optional token verification - doesn't fail if token is missing (for public share links)
-module.exports = exports;
+/** For routes with the account's own id in the path. Put it before an upload, so nothing is stored for others. */
+exports.isSelf = (req, res, next) =>
+  req.id === req.params.id ? next() : res.status(403).send({ message: "Forbidden." });

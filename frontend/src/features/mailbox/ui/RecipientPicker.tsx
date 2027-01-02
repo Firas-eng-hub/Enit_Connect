@@ -21,6 +21,10 @@ const FILTER_LABEL: Record<RecipientFilter, string> = {
 export function RecipientPicker({ compose, userType }: { compose: ComposeState; userType: MailRole | null }) {
   const { t } = useTranslation();
   const filters = FILTERS_BY_ROLE[userType ?? 'admin'];
+  const isAdmin = userType === 'admin';
+  const searchLabel = t(isAdmin ? 'mailbox.searchRecipients' : 'mailbox.searchRecipientsByName');
+  // The server lists students and companies only for a search of two letters or more.
+  const needsSearch = !isAdmin && compose.recipientType !== 'admin' && compose.recipientQuery.trim().length < 2;
 
   return (
     <fieldset className="space-y-3">
@@ -38,10 +42,10 @@ export function RecipientPicker({ compose, userType }: { compose: ComposeState; 
         </select>
         <input
           type="search"
-          aria-label={t('mailbox.searchRecipients')}
+          aria-label={searchLabel}
           value={compose.recipientQuery}
           onChange={(event) => compose.setRecipientQuery(event.target.value)}
-          placeholder={t('mailbox.searchRecipients')}
+          placeholder={searchLabel}
           className={fieldClass}
         />
       </div>
@@ -50,7 +54,9 @@ export function RecipientPicker({ compose, userType }: { compose: ComposeState; 
         {compose.recipientLoading ? (
           <p className="px-3 py-2.5 text-sm text-muted-foreground">{t('mailbox.loadingRecipients')}</p>
         ) : compose.recipientResults.length === 0 ? (
-          <p className="px-3 py-2.5 text-sm text-muted-foreground">{t('mailbox.noRecipients')}</p>
+          <p className="px-3 py-2.5 text-sm text-muted-foreground">
+            {t(needsSearch ? 'mailbox.searchHint' : 'mailbox.noRecipients')}
+          </p>
         ) : (
           <ul className="divide-y divide-line">
             {compose.recipientResults.map((recipient) => {
@@ -69,7 +75,7 @@ export function RecipientPicker({ compose, userType }: { compose: ComposeState; 
                       <span className="block truncate text-sm font-medium text-ink">
                         {recipient.name} <span className="font-normal text-muted-foreground">· {recipient.type}</span>
                       </span>
-                      <span className="block truncate text-sm text-muted-foreground">{recipient.email}</span>
+                      <span className="block truncate text-sm text-muted-foreground">{recipient.email || recipient.detail}</span>
                     </span>
                   </label>
                 </li>
@@ -78,6 +84,9 @@ export function RecipientPicker({ compose, userType }: { compose: ComposeState; 
           </ul>
         )}
       </div>
+      {needsSearch && compose.recipientResults.length > 0 && (
+        <p className="text-sm text-muted-foreground">{t('mailbox.searchHint')}</p>
+      )}
 
       {compose.selectedRecipients.length > 0 && (
         <ul className="flex flex-wrap gap-2" aria-label={t('mailbox.selectedRecipients')}>
